@@ -1,0 +1,576 @@
+import React, { useEffect, useState } from "react";
+import {
+  ArchiveRestore,
+  Bell,
+  Clock,
+  Download,
+  Eraser,
+  FolderOpen,
+  Gamepad2,
+  Palette,
+  RefreshCcw,
+  RotateCcw,
+  Save,
+  Shield,
+  Tag,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useApp } from "../../context/AppContext";
+import type { DataInfo, ThemeColors } from "../../types";
+import {
+  createManualBackup,
+  exportDataJson,
+  getStorageInfo,
+  importDataJson,
+  isTauriEnvironment,
+  openDataFolder,
+  restoreBackupByName,
+  sendDesktopNotification,
+} from "../../utils/storage";
+import { ColorPicker } from "../ui/ColorPicker";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+
+const COLOR_KEYS: Array<{ key: keyof ThemeColors; label: string }> = [
+  { key: "canvas", label: "Canvas Background" },
+  { key: "card", label: "Card Surface" },
+  { key: "elevated", label: "Elevated Surface" },
+  { key: "border", label: "Border Lines" },
+  { key: "text", label: "Primary Text" },
+  { key: "muted", label: "Muted Text" },
+  { key: "accent", label: "Primary Accent" },
+  { key: "secondary", label: "Secondary Accent" },
+  { key: "clay", label: "Warm Clay" },
+  { key: "success", label: "Success / Survived" },
+  { key: "danger", label: "Danger / Alert" },
+];
+
+export function SettingsView() {
+  const {
+    data,
+    resolvedColors,
+    setSkin,
+    overrideThemeColor,
+    resetCustomThemeColors,
+    updateSettings,
+    setCategoryModalOpen,
+    updateTracker,
+    deleteTracker,
+    replaceAllData,
+    resetToBlankCanvas,
+    resetToStarterPreset,
+    pushToast,
+  } = useApp();
+
+  const [storageInfo, setStorageInfo] = useState<DataInfo | null>(null);
+  const [confirmBlank, setConfirmBlank] = useState(false);
+  const [confirmStarter, setConfirmStarter] = useState(false);
+
+  const refreshStorageInfo = async () => {
+    const info = await getStorageInfo();
+    setStorageInfo(info);
+  };
+
+  useEffect(() => {
+    refreshStorageInfo();
+  }, []);
+
+  const handleExport = async () => {
+    try {
+      const ok = await exportDataJson(data);
+      if (ok) pushToast("Exported LifeOS JSON backup.", "success");
+    } catch (err) {
+      pushToast(`Export failed: ${String(err)}`, "danger");
+    }
+  };
+
+  const handleImport = async () => {
+    try {
+      const imported = await importDataJson();
+      if (imported) replaceAllData(imported, "Imported LifeOS data successfully.");
+    } catch (err) {
+      pushToast(`Import failed: ${String(err)}`, "danger");
+    }
+  };
+
+  const handleManualBackup = async () => {
+    try {
+      await createManualBackup();
+      await refreshStorageInfo();
+      pushToast("Created manual snapshot in backups folder.", "success");
+    } catch (err) {
+      pushToast(String(err), "danger");
+    }
+  };
+
+  const handleRestoreBackup = async (name: string) => {
+    try {
+      const restored = await restoreBackupByName(name);
+      replaceAllData(restored, `Restored backup: ${name}`);
+    } catch (err) {
+      pushToast(`Restore failed: ${String(err)}`, "danger");
+    }
+  };
+
+  const handleTestNotification = async () => {
+    await sendDesktopNotification(
+      "LifeOS Notification Test",
+      "Native desktop notifications are connected and ready.",
+      true
+    );
+    pushToast("Sent test notification.", "info");
+  };
+
+  return (
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-4">
+      {/* Theme Skins & Live HEX Overrides */}
+      <section className="surface-card rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Palette className="h-4 w-4 text-accent" />
+            <h2 className="text-sm font-bold text-ink">Theme Skins & Live HEX Overrides</h2>
+          </div>
+          {Object.keys(data.settings.customColors).length > 0 && (
+            <button
+              type="button"
+              onClick={resetCustomThemeColors}
+              className="flex items-center gap-1 rounded-lg border border-borderline px-2.5 py-1 text-xs text-muted hover:text-ink"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset Custom HEX</span>
+            </button>
+          )}
+        </div>
+
+        {/* Built-in switchable Theme Skins */}
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {data.skins.map((skin) => {
+            const active = skin.id === data.settings.activeSkinId;
+            return (
+              <button
+                key={skin.id}
+                type="button"
+                onClick={() => setSkin(skin.id)}
+                className={`flex flex-col rounded-2xl border p-3.5 text-left transition ${
+                  active
+                    ? "border-accent ring-2 ring-accent/25"
+                    : "border-borderline/80 hover:border-borderline"
+                }`}
+                style={{ backgroundColor: skin.colors.canvas }}
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-xs font-bold"
+                    style={{ color: skin.colors.text }}
+                  >
+                    {skin.name}
+                  </span>
+                  <span
+                    className="rounded px-1.5 py-0.5 font-mono text-[9px] uppercase"
+                    style={{
+                      backgroundColor: skin.colors.card,
+                      color: skin.colors.muted,
+                    }}
+                  >
+                    {skin.mode}
+                  </span>
+                </div>
+                <div className="mt-3 flex gap-1.5">
+                  {[
+                    skin.colors.card,
+                    skin.colors.border,
+                    skin.colors.accent,
+                    skin.colors.secondary,
+                    skin.colors.clay,
+                  ].map((c, i) => (
+                    <span
+                      key={i}
+                      className="h-5 flex-1 rounded-md border border-white/10"
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Full Live HEX Pickers */}
+        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {COLOR_KEYS.map(({ key, label }) => (
+            <div
+              key={key}
+              className="rounded-xl border border-borderline/75 bg-elevated/35 px-3 py-2"
+            >
+              <ColorPicker
+                label={label}
+                value={resolvedColors[key]}
+                onChange={(hex) => overrideThemeColor(key, hex)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Behavior, Rollover, Game Mode & Notifications */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="surface-card flex flex-col gap-4 rounded-2xl p-5">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-accent" />
+            <h2 className="text-sm font-bold text-ink">Day Rollover & System Logic</h2>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-borderline/80 bg-elevated/35 px-4 py-3">
+            <div>
+              <div className="text-xs font-semibold text-ink">Day Rollover Hour</div>
+              <div className="text-[11px] text-muted">
+                Late-night study before this hour counts toward the current day.
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => updateSettings({ rolloverHour: 0 })}
+                className={`rounded-lg px-2.5 py-1 font-mono text-xs transition ${
+                  data.settings.rolloverHour === 0
+                    ? "bg-accent text-canvas font-semibold"
+                    : "border border-borderline bg-card text-muted hover:text-ink"
+                }`}
+              >
+                12 AM
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ rolloverHour: 4 })}
+                className={`rounded-lg px-2.5 py-1 font-mono text-xs transition ${
+                  data.settings.rolloverHour === 4
+                    ? "bg-accent text-canvas font-semibold"
+                    : "border border-borderline bg-card text-muted hover:text-ink"
+                }`}
+              >
+                4 AM
+              </button>
+              <input
+                type="number"
+                min={0}
+                max={12}
+                value={data.settings.rolloverHour}
+                onChange={(e) =>
+                  updateSettings({ rolloverHour: Math.max(0, Math.min(12, Number(e.target.value))) })
+                }
+                className="w-12 rounded-lg border border-borderline bg-card px-2 py-1 text-center font-mono text-xs text-ink outline-none focus:border-accent"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-borderline/80 bg-elevated/35 px-4 py-3">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                <Gamepad2 className="h-3.5 w-3.5 text-accent" />
+                <span>Game Mode (Ranks, XP & Credits)</span>
+              </div>
+              <div className="text-[11px] text-muted">
+                Toggle off for a quiet, distraction-free productivity tool.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => updateSettings({ gameMode: !data.settings.gameMode })}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                data.settings.gameMode
+                  ? "bg-accent text-canvas"
+                  : "border border-borderline bg-card text-muted"
+              }`}
+            >
+              {data.settings.gameMode ? "ON" : "OFF"}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1 rounded-xl border border-borderline/80 bg-elevated/35 p-3">
+              <span className="text-[11px] font-medium text-muted">Consistency Threshold (%)</span>
+              <input
+                type="number"
+                min={50}
+                max={100}
+                value={data.settings.consistencyThreshold}
+                onChange={(e) =>
+                  updateSettings({
+                    consistencyThreshold: Math.max(50, Math.min(100, Number(e.target.value))),
+                  })
+                }
+                className="rounded-lg border border-borderline bg-card px-2.5 py-1 font-mono text-xs text-ink outline-none focus:border-accent"
+              />
+            </label>
+            <label className="flex flex-col gap-1 rounded-xl border border-borderline/80 bg-elevated/35 p-3">
+              <span className="text-[11px] font-medium text-muted">Urge Shield (seconds)</span>
+              <input
+                type="number"
+                min={10}
+                max={300}
+                value={data.settings.urgeShieldSeconds}
+                onChange={(e) =>
+                  updateSettings({
+                    urgeShieldSeconds: Math.max(10, Math.min(300, Number(e.target.value))),
+                  })
+                }
+                className="rounded-lg border border-borderline bg-card px-2.5 py-1 font-mono text-xs text-ink outline-none focus:border-accent"
+              />
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-borderline/80 bg-elevated/35 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-secondary" />
+              <div>
+                <div className="text-xs font-semibold text-ink">Desktop Notifications</div>
+                <div className="text-[11px] text-muted">Alert when a Focus sprint ends.</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTestNotification}
+                className="rounded-lg border border-borderline bg-card px-2.5 py-1 text-[11px] text-muted hover:text-ink"
+              >
+                Test
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ notificationsEnabled: !data.settings.notificationsEnabled })
+                }
+                className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
+                  data.settings.notificationsEnabled
+                    ? "bg-success text-white"
+                    : "border border-borderline bg-card text-muted"
+                }`}
+              >
+                {data.settings.notificationsEnabled ? "ON" : "OFF"}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Local-First Storage & Rolling Backups */}
+        <section className="surface-card flex flex-col gap-3.5 rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Save className="h-4 w-4 text-success" />
+              <h2 className="text-sm font-bold text-ink">Local JSON Persistence & Backups</h2>
+            </div>
+            <span className="rounded-md bg-elevated px-2 py-0.5 font-mono text-[10px] text-muted">
+              {isTauriEnvironment() ? "Tauri std::fs" : "Browser preview"}
+            </span>
+          </div>
+
+          {storageInfo && (
+            <div className="rounded-xl border border-borderline/70 bg-elevated/35 p-3 font-mono text-[11px] text-muted">
+              <div className="truncate text-ink">{storageInfo.data_path}</div>
+              <div className="mt-1 flex items-center justify-between">
+                <span>{(storageInfo.size_bytes / 1024).toFixed(1)} KB</span>
+                <button
+                  type="button"
+                  onClick={() => openDataFolder()}
+                  className="flex items-center gap-1 text-accent hover:underline"
+                >
+                  <FolderOpen className="h-3 w-3" />
+                  <span>Open Folder</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-borderline bg-elevated/60 py-2 text-xs font-semibold text-ink transition hover:border-accent/50"
+            >
+              <Download className="h-3.5 w-3.5 text-accent" />
+              <span>Export JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleImport}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-borderline bg-elevated/60 py-2 text-xs font-semibold text-ink transition hover:border-accent/50"
+            >
+              <Upload className="h-3.5 w-3.5 text-secondary" />
+              <span>Import JSON</span>
+            </button>
+            {isTauriEnvironment() && (
+              <button
+                type="button"
+                onClick={handleManualBackup}
+                className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-success/40 bg-success/10 py-2 text-xs font-semibold text-success transition hover:bg-success/20"
+              >
+                <Shield className="h-3.5 w-3.5" />
+                <span>Create Snapshot Backup Now</span>
+              </button>
+            )}
+          </div>
+
+          {storageInfo && storageInfo.backups.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-muted">
+                <span>Daily Rolling Backups ({storageInfo.backups.length})</span>
+                <button
+                  type="button"
+                  onClick={refreshStorageInfo}
+                  className="hover:text-ink"
+                >
+                  <RefreshCcw className="h-3 w-3" />
+                </button>
+              </div>
+              <div className="flex max-h-36 flex-col gap-1.5 overflow-y-auto pr-1">
+                {storageInfo.backups.slice(0, 8).map((b) => (
+                  <div
+                    key={b.name}
+                    className="flex items-center justify-between rounded-lg border border-borderline/70 bg-elevated/30 px-2.5 py-1.5 text-[11px]"
+                  >
+                    <span className="truncate font-mono text-muted">
+                      {b.date_label} · {(b.size_bytes / 1024).toFixed(1)} KB
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRestoreBackup(b.name)}
+                      className="flex items-center gap-1 text-accent hover:underline"
+                    >
+                      <ArchiveRestore className="h-3 w-3" />
+                      <span>Restore</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-auto grid grid-cols-2 gap-2 border-t border-borderline/70 pt-3">
+            <button
+              type="button"
+              onClick={() => setConfirmStarter(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-borderline py-2 text-xs font-medium text-muted transition hover:bg-elevated hover:text-ink"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Restore Starter</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmBlank(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-danger/40 bg-danger/10 py-2 text-xs font-semibold text-danger transition hover:bg-danger/20"
+            >
+              <Eraser className="h-3.5 w-3.5" />
+              <span>Blank Canvas</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* Category & Tracker Managers */}
+      <section className="surface-card rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-ink">Categories & Trackers Directory</h2>
+            <p className="text-[11px] text-muted">
+              Every tracker and category is fully editable, recolorable, or removable.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCategoryModalOpen(true)}
+            className="flex items-center gap-1.5 rounded-xl border border-borderline bg-elevated px-3 py-1.5 text-xs font-semibold text-ink hover:border-accent/50"
+          >
+            <Tag className="h-3.5 w-3.5 text-accent" />
+            <span>Open Category Manager</span>
+          </button>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2">
+          {data.trackers.map((t) => (
+            <div
+              key={t.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-borderline/80 bg-elevated/35 px-3.5 py-2.5"
+            >
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="h-3 w-3 rounded-full"
+                  style={{ backgroundColor: t.color }}
+                />
+                <div>
+                  <div className="text-xs font-semibold text-ink">{t.name}</div>
+                  <div className="font-mono text-[10px] text-muted">
+                    {t.isColdTurkey
+                      ? "Cold Turkey Module"
+                      : `${t.mode.toUpperCase()} ${t.goal} ${t.unit} · ${t.visualStyle}`}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <ColorPicker
+                  value={t.color}
+                  onChange={(hex) => updateTracker(t.id, { color: hex })}
+                  compact
+                />
+                <label className="flex items-center gap-1.5 text-[11px] text-muted">
+                  <input
+                    type="checkbox"
+                    checked={t.countsForConsistency}
+                    onChange={(e) =>
+                      updateTracker(t.id, { countsForConsistency: e.target.checked })
+                    }
+                    className="h-3.5 w-3.5 accent-[#E2B05E]"
+                  />
+                  <span>Consistency</span>
+                </label>
+                {!t.isColdTurkey && (
+                  <label className="flex items-center gap-1.5 text-[11px] text-muted">
+                    <input
+                      type="checkbox"
+                      checked={t.pinned}
+                      onChange={(e) => updateTracker(t.id, { pinned: e.target.checked })}
+                      className="h-3.5 w-3.5 accent-[#E2B05E]"
+                    />
+                    <span>Pinned</span>
+                  </label>
+                )}
+                <button
+                  type="button"
+                  onClick={() => deleteTracker(t.id)}
+                  className="rounded-lg p-1.5 text-muted hover:bg-danger/15 hover:text-danger"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={confirmBlank}
+        title="Reset to Blank Canvas?"
+        description="This clears all starter tasks, categories, trackers, projects, rewards, and logs so you can build LifeOS completely from scratch. Export a JSON backup first if you want to keep your current data."
+        confirmLabel="Clear to Blank Canvas"
+        danger
+        onConfirm={() => {
+          resetToBlankCanvas();
+          setConfirmBlank(false);
+        }}
+        onCancel={() => setConfirmBlank(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmStarter}
+        title="Restore Starter Preset?"
+        description="Replaces current workspace data with the default LifeOS starter configuration (Categories, 5 Trackers, Timer Presets, College Backlog Boss Fight, and Reward Shop)."
+        confirmLabel="Restore Starter"
+        onConfirm={() => {
+          resetToStarterPreset();
+          setConfirmStarter(false);
+        }}
+        onCancel={() => setConfirmStarter(false)}
+      />
+    </div>
+  );
+}
