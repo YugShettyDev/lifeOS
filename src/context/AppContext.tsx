@@ -22,12 +22,13 @@ import type {
   RewardItem,
   Task,
   ThemeColors,
+  ThemeSkin,
   ToastMessage,
   Tracker,
   ViewId,
 } from "../types";
 import { BADGE_DEFINITIONS, createBlankCanvasData, createStarterData, uid } from "../defaults";
-import { hexToRgbTriplet } from "../utils/color";
+import { getContrastText, hexToRgbTriplet } from "../utils/color";
 import { addDays, getTodayKey } from "../utils/date";
 import {
   playClick,
@@ -101,6 +102,8 @@ interface AppContextValue {
   closeTaskEditor: () => void;
   inspectorDateKey: string | null;
   setInspectorDateKey: (key: string | null) => void;
+  colorStudioOpen: boolean;
+  setColorStudioOpen: (open: boolean) => void;
 
   // Visual feedback
   floatingRewards: FloatingReward[];
@@ -111,8 +114,13 @@ interface AppContextValue {
   // Settings / Theme
   updateSettings: (patch: Partial<AppSettings>) => void;
   setSkin: (skinId: string) => void;
+  toggleLightDark: () => void;
   overrideThemeColor: (key: keyof ThemeColors, hex: string) => void;
+  applyThemeColorsBatch: (colors: ThemeColors, updateHeatmap?: boolean) => void;
   resetCustomThemeColors: () => void;
+  saveNewSkin: (name: string, mode: "light" | "dark", colors: ThemeColors) => ThemeSkin;
+  updateSkin: (id: string, patch: Partial<ThemeSkin>) => void;
+  deleteSkin: (id: string) => void;
 
   // Categories
   addCategory: (name: string, color: string) => Category;
@@ -264,6 +272,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [urgeShieldOpen, setUrgeShieldOpen] = useState(false);
   const [pullBacklogOpen, setPullBacklogOpen] = useState(false);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [colorStudioOpen, setColorStudioOpen] = useState(false);
   const [inspectorDateKey, setInspectorDateKey] = useState<string | null>(null);
   const [taskEditor, setTaskEditor] = useState<TaskEditorState>({
     open: false,
@@ -378,10 +387,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--text-primary", hexToRgbTriplet(resolvedColors.text));
     root.style.setProperty("--text-muted", hexToRgbTriplet(resolvedColors.muted));
     root.style.setProperty("--accent", hexToRgbTriplet(resolvedColors.accent));
+    root.style.setProperty("--accent-ink", hexToRgbTriplet(getContrastText(resolvedColors.accent)));
     root.style.setProperty("--secondary", hexToRgbTriplet(resolvedColors.secondary));
     root.style.setProperty("--warm-clay", hexToRgbTriplet(resolvedColors.clay));
     root.style.setProperty("--success", hexToRgbTriplet(resolvedColors.success));
     root.style.setProperty("--danger", hexToRgbTriplet(resolvedColors.danger));
+    root.style.setProperty(
+      "--surface-shadow",
+      isLightMode
+        ? "0 1px 2px rgba(0, 0, 0, 0.03), 0 12px 32px -18px rgba(0, 0, 0, 0.09)"
+        : "0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 14px 36px -20px rgba(0, 0, 0, 0.55)"
+    );
+    root.style.setProperty(
+      "--surface-ring",
+      isLightMode ? "rgba(0, 0, 0, 0.045)" : "rgba(255, 255, 255, 0.055)"
+    );
     root.style.colorScheme = isLightMode ? "light" : "dark";
   }, [resolvedColors, isLightMode]);
 
@@ -596,6 +616,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [data.settings.soundEnabled]
   );
 
+  const toggleLightDark = useCallback(() => {
+    playClick(data.settings.soundEnabled);
+    setData((prev) => {
+      const current = prev.skins.find((s) => s.id === prev.settings.activeSkinId);
+      const wantMode = current?.mode === "dark" ? "light" : "dark";
+      const target =
+        prev.skins.find((s) => s.mode === wantMode && s.id === (wantMode === "light" ? "porcelain-light" : "midnight-slate")) ??
+        prev.skins.find((s) => s.mode === wantMode) ??
+        prev.skins[0];
+      if (!target) return prev;
+      return {
+        ...prev,
+        settings: {
+          ...prev.settings,
+          activeSkinId: target.id,
+          customColors: {},
+        },
+      };
+    });
+  }, [data.settings.soundEnabled]);
+
   const overrideThemeColor = useCallback((key: keyof ThemeColors, hex: string) => {
     setData((prev) => ({
       ...prev,
@@ -605,6 +646,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...prev.settings.customColors,
           [key]: hex.toUpperCase(),
         },
+      },
+    }));
+  }, []);
+
+  const applyThemeColorsBatch = useCallback((colors: ThemeColors, updateHeatmap = true) => {
+    setData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        customColors: { ...colors },
+        heatmapBaseColor: updateHeatmap ? colors.accent : prev.settings.heatmapBaseColor,
       },
     }));
   }, []);
@@ -619,6 +671,65 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
     pushToast("Restored skin default colors.", "info");
   }, [pushToast]);
+
+  const saveNewSkin = useCallback(
+    (name: string, mode: "light" | "dark", colors: ThemeColors): ThemeSkin => {
+      const skin: ThemeSkin = {
+        id: uid("skin"),
+        name: name.trim() || "Custom Theme",
+        mode,
+        colors: { ...colors },
+        isCustom: true,
+      };
+      setData((prev) => ({
+        ...prev,
+        skins: [...prev.skins, skin],
+        settings: {
+          ...prev.settings,
+          activeSkinId: skin.id,
+          customColors: {},
+          heatmapBaseColor: colors.accent,
+        },
+      }));
+      playClick(data.settings.soundEnabled);
+      pushToast(`Saved & applied theme: ${skin.name}`, "accent");
+      return skin;
+    },
+    [data.settings.soundEnabled, pushToast]
+  );
+
+  const updateSkin = useCallback((id: string, patch: Partial<ThemeSkin>) => {
+    setData((prev) => ({
+      ...prev,
+      skins: prev.skins.map((s) =>
+        s.id === id
+          ? { ...s, ...patch, colors: patch.colors ? { ...s.colors, ...patch.colors } : s.colors }
+          : s
+      ),
+    }));
+  }, []);
+
+  const deleteSkin = useCallback(
+    (id: string) => {
+      setData((prev) => {
+        if (prev.skins.length <= 1) return prev;
+        const nextSkins = prev.skins.filter((s) => s.id !== id);
+        const nextActive =
+          prev.settings.activeSkinId === id ? nextSkins[0].id : prev.settings.activeSkinId;
+        return {
+          ...prev,
+          skins: nextSkins,
+          settings: {
+            ...prev.settings,
+            activeSkinId: nextActive,
+            customColors: prev.settings.activeSkinId === id ? {} : prev.settings.customColors,
+          },
+        };
+      });
+      pushToast("Removed theme from gallery.", "info");
+    },
+    [pushToast]
+  );
 
   // Categories
   const addCategory = useCallback((name: string, color: string): Category => {
@@ -1276,14 +1387,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     closeTaskEditor,
     inspectorDateKey,
     setInspectorDateKey,
+    colorStudioOpen,
+    setColorStudioOpen,
     floatingRewards,
     spawnFloating,
     toasts,
     pushToast,
     updateSettings,
     setSkin,
+    toggleLightDark,
     overrideThemeColor,
+    applyThemeColorsBatch,
     resetCustomThemeColors,
+    saveNewSkin,
+    updateSkin,
+    deleteSkin,
     addCategory,
     updateCategory,
     deleteCategory,

@@ -19,6 +19,7 @@ export interface ThemeSkin {
   name: string;
   mode: "dark" | "light";
   colors: ThemeColors;
+  isCustom?: boolean;
 }
 
 export interface Category {

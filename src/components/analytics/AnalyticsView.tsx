@@ -173,7 +173,7 @@ export function AnalyticsView() {
                 type="button"
                 onClick={() => setMode("heatmap")}
                 className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  mode === "heatmap" ? "bg-accent text-canvas" : "text-muted hover:text-ink"
+                  mode === "heatmap" ? "accent-btn" : "text-muted hover:text-ink"
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
@@ -183,7 +183,7 @@ export function AnalyticsView() {
                 type="button"
                 onClick={() => setMode("100d")}
                 className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  mode === "100d" ? "bg-accent text-canvas" : "text-muted hover:text-ink"
+                  mode === "100d" ? "accent-btn" : "text-muted hover:text-ink"
                 }`}
               >
                 <Grid3X3 className="h-3.5 w-3.5" />
@@ -193,7 +193,7 @@ export function AnalyticsView() {
                 type="button"
                 onClick={() => setMode("month")}
                 className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  mode === "month" ? "bg-accent text-canvas" : "text-muted hover:text-ink"
+                  mode === "month" ? "accent-btn" : "text-muted hover:text-ink"
                 }`}
               >
                 <Calendar className="h-3.5 w-3.5" />

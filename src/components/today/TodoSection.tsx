@@ -14,6 +14,7 @@ import {
 import { useApp } from "../../context/AppContext";
 import { DAY_LETTERS } from "../../utils/date";
 import { getDayRecord, getTasksForDate } from "../../utils/metrics";
+import { getContrastText } from "../../utils/color";
 import type { Task } from "../../types";
 
 export function TodoSection() {
@@ -25,6 +26,7 @@ export function TodoSection() {
     deleteTask,
     setCategoryModalOpen,
     setPullBacklogOpen,
+    resolvedColors,
   } = useApp();
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -61,7 +63,7 @@ export function TodoSection() {
 
   const renderTaskRow = (task: Task, isDone: boolean) => {
     const cat = catMap.get(task.categoryId);
-    const stripeColor = cat?.color ?? "#95A0B3";
+    const dotColor = cat?.color ?? resolvedColors.muted;
     const scheduleText =
       task.scheduleType === "one-off"
         ? "One-off"
@@ -76,53 +78,45 @@ export function TodoSection() {
       <motion.div
         layout
         key={task.id}
-        initial={{ opacity: 0, y: 6 }}
+        initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, x: -12 }}
-        transition={{ duration: 0.18 }}
-        className={`group relative flex items-center gap-3 overflow-hidden rounded-xl border border-borderline/80 bg-elevated/45 py-2.5 pl-3.5 pr-2.5 transition hover:border-borderline hover:bg-elevated/75 ${
-          isDone ? "opacity-65" : ""
+        exit={{ opacity: 0, x: -8 }}
+        transition={{ duration: 0.16 }}
+        className={`group flex items-center gap-3.5 rounded-2xl px-3 py-2.5 transition hover:bg-elevated/55 ${
+          isDone ? "opacity-55" : ""
         }`}
       >
-        {/* Left category color stripe */}
-        <span
-          className="absolute bottom-0 left-0 top-0 w-1"
-          style={{ backgroundColor: stripeColor }}
-        />
-
+        {/* Things 3 / Apple Reminders circular spring checkbox */}
         <button
           type="button"
           onClick={(e) => toggleTaskComplete(task.id, selectedDateKey, e)}
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition hover:scale-105 active:scale-95"
+          style={
             isDone
-              ? "border-transparent text-canvas"
-              : "border-muted/50 bg-card/80 hover:border-accent"
-          }`}
-          style={isDone ? { backgroundColor: stripeColor } : undefined}
+              ? { backgroundColor: dotColor, color: getContrastText(dotColor) }
+              : {
+                  border: `1.75px solid ${dotColor}`,
+                  backgroundColor: "transparent",
+                }
+          }
           aria-label={isDone ? "Mark incomplete" : "Mark complete"}
         >
-          {isDone && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+          {isDone && <Check className="h-3 w-3 stroke-[3]" />}
         </button>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`text-sm font-medium ${
-                isDone ? "text-muted line-through" : "text-ink"
-              }`}
-            >
-              {task.title}
-            </span>
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <span
+            className={`block text-[14px] font-medium leading-snug ${
+              isDone ? "text-muted line-through" : "text-ink"
+            }`}
+          >
+            {task.title}
+          </span>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted">
             {cat && (
               <span
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
-                style={{
-                  backgroundColor: `${cat.color}20`,
-                  color: cat.color,
-                  border: `1px solid ${cat.color}40`,
-                }}
+                className="inline-flex items-center gap-1 font-medium"
+                style={{ color: cat.color }}
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full"
@@ -131,19 +125,19 @@ export function TodoSection() {
                 {cat.name}
               </span>
             )}
-            <span className="inline-flex items-center gap-1 rounded-md border border-borderline/70 bg-card/70 px-1.5 py-0.5 font-mono text-[10px] text-muted">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-muted/80">
               {task.scheduleType === "recurring" && <Repeat className="h-2.5 w-2.5" />}
               {scheduleText}
             </span>
             {data.settings.gameMode && (
-              <span className="font-mono text-[10px] text-muted/85">
+              <span className="font-mono text-[10px] text-muted/65">
                 +{task.xp} XP · +{task.credits} CR
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+        <div className="flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
           <button
             type="button"
             onClick={() => openTaskEditor(task)}
@@ -155,7 +149,7 @@ export function TodoSection() {
           <button
             type="button"
             onClick={() => deleteTask(task.id)}
-            className="rounded-lg p-1.5 text-muted hover:bg-danger/15 hover:text-danger"
+            className="rounded-lg p-1.5 text-muted hover:bg-danger/12 hover:text-danger"
             title="Delete task"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -166,45 +160,45 @@ export function TodoSection() {
   };
 
   return (
-    <section className="surface-card flex flex-col rounded-2xl p-4">
-      {/* Header row */}
+    <section className="surface-card flex flex-col rounded-[22px] p-5">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold tracking-tight text-ink">Execution List</h2>
+          <h2 className="text-[15px] font-semibold tracking-tight text-ink">Tasks</h2>
           <p className="text-[11px] text-muted">
-            {activeTasks.length} remaining · {completedTasks.length} completed
+            {activeTasks.length} remaining · {completedTasks.length} done
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setPullBacklogOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-borderline bg-elevated/70 px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-accent/45 hover:bg-elevated"
+            className="flex items-center gap-1.5 rounded-full bg-elevated/75 px-3 py-1.5 text-xs font-medium text-ink/85 transition hover:bg-elevated"
           >
             <FolderOutput className="h-3.5 w-3.5 text-clay" />
-            <span>Pull from Backlog</span>
+            <span>Pull</span>
           </button>
           <button
             type="button"
             onClick={() => openTaskEditor(null, selectedDateKey)}
-            className="flex items-center gap-1.5 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-canvas shadow-sm transition hover:brightness-105"
+            className="accent-btn flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:brightness-105"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>Task</span>
+            <span>New</span>
           </button>
         </div>
       </div>
 
-      {/* Category Filter Bar + "+ Cat" manager button */}
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      {/* Airy Filter Pills + "+ Cat" */}
+      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={() => setCategoryFilter("all")}
-          className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+          className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
             categoryFilter === "all"
               ? "bg-ink text-canvas"
-              : "border border-borderline/80 bg-elevated/50 text-muted hover:text-ink"
+              : "bg-elevated/60 text-muted hover:text-ink"
           }`}
         >
           All
@@ -217,23 +211,21 @@ export function TodoSection() {
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(active ? "all" : cat.id)}
-              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
-                active
-                  ? "text-ink shadow-sm"
-                  : "border-borderline/75 bg-elevated/40 text-muted hover:text-ink"
-              }`}
+              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition"
               style={
                 active
                   ? {
-                      borderColor: `${cat.color}88`,
                       backgroundColor: `${cat.color}24`,
                       color: cat.color,
                     }
-                  : undefined
+                  : {
+                      backgroundColor: "rgb(var(--bg-elevated) / 0.55)",
+                      color: "rgb(var(--text-muted))",
+                    }
               }
             >
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: cat.color }}
               />
               {cat.name}
@@ -244,28 +236,28 @@ export function TodoSection() {
         <button
           type="button"
           onClick={() => setCategoryModalOpen(true)}
-          className="flex items-center gap-1 rounded-lg border border-dashed border-borderline px-2 py-1 text-[11px] font-medium text-muted transition hover:border-accent/60 hover:text-accent"
-          title="Add, rename, recolor HEX, or delete categories"
+          className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium text-muted/85 transition hover:bg-elevated hover:text-accent"
+          title="Add, rename, recolor, or delete categories"
         >
           <Tag className="h-3 w-3" />
           <span>+ Cat</span>
         </button>
       </div>
 
-      {/* Active Task List */}
-      <div className="mt-3.5 flex flex-col gap-2">
+      {/* List */}
+      <div className="mt-3 flex flex-col">
         <AnimatePresence mode="popLayout">
           {activeTasks.length === 0 ? (
             <motion.div
               key="empty"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="rounded-xl border border-dashed border-borderline/80 bg-elevated/25 px-4 py-6 text-center"
+              className="my-2 rounded-2xl bg-elevated/40 px-4 py-8 text-center"
             >
               <p className="text-xs font-medium text-muted">
                 {completedTasks.length > 0
-                  ? "All filtered tasks cleared for this day."
-                  : "No tasks scheduled yet. Press + Task or Ctrl+K."}
+                  ? "Everything here is cleared. Breathe."
+                  : "Quiet day ahead — press + New or Ctrl K."}
               </p>
             </motion.div>
           ) : (
@@ -274,24 +266,22 @@ export function TodoSection() {
         </AnimatePresence>
       </div>
 
-      {/* Collapsible Completed Today Drawer */}
+      {/* Collapsible Completed Today */}
       {completedTasks.length > 0 && (
-        <div className="mt-4 border-t border-borderline/70 pt-3">
+        <div className="mt-2 border-t border-borderline/50 pt-3">
           <button
             type="button"
             onClick={() => setShowCompleted((v) => !v)}
-            className="flex w-full items-center justify-between rounded-lg px-1 py-1 text-xs font-medium text-muted transition hover:text-ink"
+            className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-muted transition hover:text-ink"
           >
-            <span className="flex items-center gap-1.5">
-              {showCompleted ? (
-                <ChevronDown className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5" />
-              )}
-              <span>Completed Today</span>
-              <span className="rounded-md bg-success/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-success">
-                {completedTasks.length}
-              </span>
+            {showCompleted ? (
+              <ChevronDown className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5" />
+            )}
+            <span>Completed</span>
+            <span className="ml-1 font-mono text-[10px] text-success">
+              {completedTasks.length}
             </span>
           </button>
           <AnimatePresence>
@@ -300,7 +290,7 @@ export function TodoSection() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="mt-2 flex flex-col gap-2 overflow-hidden"
+                className="mt-1 flex flex-col overflow-hidden"
               >
                 {completedTasks.map((task) => renderTaskRow(task, true))}
               </motion.div>

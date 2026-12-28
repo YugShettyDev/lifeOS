@@ -15,6 +15,7 @@ import {
 import { useApp } from "../../context/AppContext";
 import type { FocusPreset } from "../../types";
 import { formatSeconds } from "../../utils/date";
+import { getContrastText } from "../../utils/color";
 import { Drawer } from "../ui/Drawer";
 import { ColorPicker } from "../ui/ColorPicker";
 
@@ -78,11 +79,8 @@ export function FocusHUD() {
       xp: Math.max(0, Math.round(draftXp)),
       credits: Math.max(0, Math.round(draftCr)),
     };
-    if (editingId === "new") {
-      addFocusPreset(payload);
-    } else if (editingId) {
-      updateFocusPreset(editingId, payload);
-    }
+    if (editingId === "new") addFocusPreset(payload);
+    else if (editingId) updateFocusPreset(editingId, payload);
     setEditingId(null);
   };
 
@@ -93,19 +91,11 @@ export function FocusHUD() {
 
   return (
     <>
-      <section className="surface-card relative overflow-hidden rounded-2xl p-4">
-        {/* Subtle ambient accent edge */}
-        <div
-          className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full opacity-20 blur-3xl"
-          style={{
-            backgroundColor: activeFocus?.color ?? resolvedColors.accent,
-          }}
-        />
-
-        <div className="relative flex items-center justify-between gap-2">
+      <section className="surface-card relative overflow-hidden rounded-[22px] p-5">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Timer className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-bold tracking-tight text-ink">Living Focus HUD</h2>
+            <h2 className="text-[15px] font-semibold tracking-tight text-ink">Focus</h2>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -115,29 +105,25 @@ export function FocusHUD() {
                 setEditingId(null);
                 setPresetDrawerOpen(true);
               }}
-              className="rounded-lg border border-borderline bg-elevated/60 px-2 py-1 text-[11px] font-medium text-muted transition hover:text-ink"
+              className="rounded-full bg-elevated/70 px-3 py-1 text-[11px] font-medium text-muted transition hover:bg-elevated hover:text-ink"
             >
-              Manage Presets
+              Edit Presets
             </button>
             <button
               type="button"
               onClick={openNewPreset}
-              className="flex h-6 w-6 items-center justify-center rounded-lg border border-dashed border-borderline text-muted transition hover:border-accent hover:text-accent"
-              title="Add custom timer preset"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-elevated/70 text-muted transition hover:bg-elevated hover:text-ink"
+              title="Add custom preset"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* If a focus session is currently running/paused in background */}
         {activeFocus ? (
           <div
-            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
-            style={{
-              borderColor: `${activeFocus.color}55`,
-              backgroundColor: `${activeFocus.color}12`,
-            }}
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+            style={{ backgroundColor: `${activeFocus.color}16` }}
           >
             <div>
               <div className="flex items-center gap-2">
@@ -146,12 +132,9 @@ export function FocusHUD() {
                   style={{ backgroundColor: activeFocus.color }}
                 />
                 <span className="text-xs font-semibold text-ink">{activeFocus.label}</span>
-                <span className="rounded bg-card/70 px-1.5 py-0.5 font-mono text-[10px] text-muted">
-                  {activeFocus.mode === "open-flow" ? "OPEN FLOW" : "COUNTDOWN"}
-                </span>
               </div>
               <div
-                className="mt-1 font-mono text-2xl font-bold tabular-nums tracking-tight"
+                className="mt-1 font-mono text-3xl font-bold tabular-nums tracking-tight"
                 style={{ color: activeFocus.color }}
               >
                 {formatSeconds(remainingSeconds)}
@@ -162,8 +145,7 @@ export function FocusHUD() {
               <button
                 type="button"
                 onClick={toggleFocusRunning}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-card text-ink transition hover:bg-elevated"
-                title={activeFocus.running ? "Pause" : "Resume"}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-card text-ink shadow-sm transition hover:scale-105"
               >
                 {activeFocus.running ? (
                   <Pause className="h-3.5 w-3.5" />
@@ -174,9 +156,11 @@ export function FocusHUD() {
               <button
                 type="button"
                 onClick={() => setFocusInSanctuary(true)}
-                className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-canvas transition hover:brightness-105"
-                style={{ backgroundColor: activeFocus.color }}
-                title="Expand Focus Sanctuary"
+                className="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold shadow-sm transition hover:brightness-105"
+                style={{
+                  backgroundColor: activeFocus.color,
+                  color: getContrastText(activeFocus.color),
+                }}
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>Sanctuary</span>
@@ -184,15 +168,15 @@ export function FocusHUD() {
               <button
                 type="button"
                 onClick={completeFocusNow}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-success/40 bg-success/15 text-success transition hover:bg-success/25"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-success/15 text-success transition hover:bg-success/25"
                 title="Complete & log now"
               >
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={cancelFocus}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-danger/35 bg-danger/10 text-danger transition hover:bg-danger/20"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-danger/12 text-danger transition hover:bg-danger/22"
                 title="Cancel session"
               >
                 <Square className="h-3 w-3" />
@@ -200,7 +184,7 @@ export function FocusHUD() {
             </div>
           </div>
         ) : (
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {data.focusPresets.map((preset) => {
               const linked = preset.linkedTrackerId
                 ? data.trackers.find((t) => t.id === preset.linkedTrackerId)
@@ -210,72 +194,72 @@ export function FocusHUD() {
                   key={preset.id}
                   type="button"
                   onClick={() => startPresetFocus(preset)}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-borderline/80 bg-elevated/50 p-2.5 text-left transition hover:-translate-y-0.5 hover:border-borderline hover:bg-elevated"
+                  className="group flex flex-col justify-between rounded-2xl bg-elevated/55 p-3.5 text-left transition hover:-translate-y-0.5 hover:bg-elevated"
                 >
-                  <span
-                    className="absolute inset-x-0 top-0 h-0.5 opacity-80 transition group-hover:h-1"
-                    style={{ backgroundColor: preset.color }}
-                  />
-                  <div className="flex items-start justify-between gap-1">
-                    <span className="truncate text-xs font-semibold text-ink">{preset.name}</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: preset.color }}
+                    />
                     <Play
-                      className="h-3 w-3 shrink-0 opacity-0 transition group-hover:opacity-100"
+                      className="h-3 w-3 opacity-0 transition group-hover:opacity-100"
                       style={{ color: preset.color }}
                     />
                   </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-1">
-                    <span
-                      className="font-mono text-base font-bold tabular-nums"
-                      style={{ color: preset.color }}
-                    >
-                      {preset.durationMinutes}m
-                    </span>
-                    {linked && (
-                      <span className="truncate text-[10px] text-muted">{linked.name}</span>
-                    )}
+                  <div className="mt-3">
+                    <div className="truncate text-[13px] font-semibold text-ink">
+                      {preset.name}
+                    </div>
+                    <div className="mt-0.5 flex items-baseline justify-between gap-1">
+                      <span
+                        className="font-mono text-sm font-bold tabular-nums"
+                        style={{ color: preset.color }}
+                      >
+                        {preset.durationMinutes}m
+                      </span>
+                      {linked && (
+                        <span className="truncate text-[10px] text-muted">{linked.name}</span>
+                      )}
+                    </div>
                   </div>
                 </button>
               );
             })}
 
-            {/* Open Flow Count-Up Mode */}
             <button
               type="button"
               onClick={() => startOpenFlow("Open Flow", undefined, resolvedColors.secondary)}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-dashed border-borderline bg-elevated/25 p-2.5 text-left transition hover:-translate-y-0.5 hover:border-secondary/70 hover:bg-elevated/60"
+              className="group flex flex-col justify-between rounded-2xl bg-elevated/35 p-3.5 text-left ring-1 ring-inset ring-borderline/60 transition hover:-translate-y-0.5 hover:bg-elevated/65"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">Open Flow</span>
-                <InfinityIcon className="h-3.5 w-3.5 text-secondary" />
-              </div>
-              <div className="mt-2 flex items-baseline justify-between">
-                <span className="font-mono text-sm font-bold text-secondary">Count-up</span>
-                <span className="text-[10px] text-muted">Stopwatch</span>
+              <InfinityIcon className="h-3.5 w-3.5 text-secondary" />
+              <div className="mt-3">
+                <div className="text-[13px] font-semibold text-ink">Open Flow</div>
+                <div className="mt-0.5 font-mono text-xs font-medium text-secondary">
+                  Stopwatch
+                </div>
               </div>
             </button>
           </div>
         )}
       </section>
 
-      {/* Preset Manager Slide-over Drawer */}
       <Drawer
         open={presetDrawerOpen}
         onClose={() => {
           setPresetDrawerOpen(false);
           setEditingId(null);
         }}
-        title="Custom Focus Timer Presets"
-        subtitle="Add, rename, recolor, adjust durations, or link any preset to auto-bump a tracker."
+        title="Focus Presets"
+        subtitle="Rename, recolor, adjust duration, or link any preset to auto-bump a tracker."
       >
         <div className="flex flex-col gap-4">
-          {/* List existing presets */}
           <div className="flex flex-col gap-2">
             {data.focusPresets.map((preset) => {
               const linked = data.trackers.find((t) => t.id === preset.linkedTrackerId);
               return (
                 <div
                   key={preset.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-borderline/80 bg-elevated/50 px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-elevated/55 px-3.5 py-2.5"
                 >
                   <div className="flex items-center gap-2.5">
                     <span
@@ -288,8 +272,7 @@ export function FocusHUD() {
                         <span className="font-mono text-muted">· {preset.durationMinutes}m</span>
                       </div>
                       <div className="font-mono text-[10px] text-muted">
-                        {linked ? `Links → ${linked.name}` : "No linked tracker"} · +{preset.xp} XP ·
-                        +{preset.credits} CR
+                        {linked ? `→ ${linked.name}` : "Unlinked"} · +{preset.xp} XP · +{preset.credits} CR
                       </div>
                     </div>
                   </div>
@@ -304,7 +287,7 @@ export function FocusHUD() {
                     <button
                       type="button"
                       onClick={() => deleteFocusPreset(preset.id)}
-                      className="rounded-lg p-1.5 text-muted hover:bg-danger/15 hover:text-danger"
+                      className="rounded-lg p-1.5 text-muted hover:bg-danger/12 hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -314,15 +297,14 @@ export function FocusHUD() {
             })}
           </div>
 
-          {/* Add/Edit form */}
           {editingId ? (
             <form
               onSubmit={savePreset}
-              className="flex flex-col gap-3 rounded-xl border border-accent/35 bg-elevated/40 p-4"
+              className="flex flex-col gap-3 rounded-2xl bg-elevated/55 p-4 ring-1 ring-accent/35"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-ink">
-                  {editingId === "new" ? "New Timer Preset" : "Edit Timer Preset"}
+                  {editingId === "new" ? "New Preset" : "Edit Preset"}
                 </h3>
                 <button
                   type="button"
@@ -332,43 +314,35 @@ export function FocusHUD() {
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-
-              <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-medium text-muted">Preset Name</span>
-                <input
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  placeholder="e.g. DSA Drill"
-                  className="rounded-lg border border-borderline bg-card px-3 py-1.5 text-xs text-ink outline-none focus:border-accent"
-                  required
-                />
-              </label>
-
+              <input
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Preset name"
+                className="rounded-xl bg-card px-3 py-2 text-xs text-ink outline-none ring-1 ring-borderline/60 focus:ring-accent"
+                required
+              />
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-medium text-muted">Duration (minutes)</span>
+                  <span className="text-[11px] font-medium text-muted">Minutes</span>
                   <input
                     type="number"
                     min={1}
                     max={360}
                     value={draftMins}
                     onChange={(e) => setDraftMins(Number(e.target.value))}
-                    className="rounded-lg border border-borderline bg-card px-3 py-1.5 font-mono text-xs text-ink outline-none focus:border-accent"
+                    className="rounded-xl bg-card px-3 py-1.5 font-mono text-xs text-ink outline-none ring-1 ring-borderline/60"
                   />
                 </label>
                 <div className="flex flex-col justify-end">
                   <ColorPicker value={draftColor} onChange={setDraftColor} label="Color" compact />
                 </div>
               </div>
-
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-medium text-muted">
-                  Auto-bump Linked Tracker (optional)
-                </span>
+                <span className="text-[11px] font-medium text-muted">Linked Tracker</span>
                 <select
                   value={draftTracker}
                   onChange={(e) => setDraftTracker(e.target.value)}
-                  className="rounded-lg border border-borderline bg-card px-3 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                  className="rounded-xl bg-card px-3 py-2 text-xs text-ink outline-none ring-1 ring-borderline/60"
                 >
                   <option value="">None</option>
                   {nonCtTrackers.map((t) => (
@@ -378,33 +352,31 @@ export function FocusHUD() {
                   ))}
                 </select>
               </label>
-
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-medium text-muted">XP Reward</span>
+                  <span className="text-[11px] font-medium text-muted">XP</span>
                   <input
                     type="number"
                     min={0}
                     value={draftXp}
                     onChange={(e) => setDraftXp(Number(e.target.value))}
-                    className="rounded-lg border border-borderline bg-card px-3 py-1.5 font-mono text-xs text-ink outline-none focus:border-accent"
+                    className="rounded-xl bg-card px-3 py-1.5 font-mono text-xs text-ink outline-none ring-1 ring-borderline/60"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-medium text-muted">Credits Reward</span>
+                  <span className="text-[11px] font-medium text-muted">Credits</span>
                   <input
                     type="number"
                     min={0}
                     value={draftCr}
                     onChange={(e) => setDraftCr(Number(e.target.value))}
-                    className="rounded-lg border border-borderline bg-card px-3 py-1.5 font-mono text-xs text-ink outline-none focus:border-accent"
+                    className="rounded-xl bg-card px-3 py-1.5 font-mono text-xs text-ink outline-none ring-1 ring-borderline/60"
                   />
                 </label>
               </div>
-
               <button
                 type="submit"
-                className="mt-1 rounded-xl bg-accent py-2 text-xs font-semibold text-canvas transition hover:brightness-105"
+                className="accent-btn mt-1 rounded-xl py-2 text-xs font-semibold transition hover:brightness-105"
               >
                 Save Preset
               </button>
@@ -413,10 +385,10 @@ export function FocusHUD() {
             <button
               type="button"
               onClick={openNewPreset}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-borderline py-2.5 text-xs font-medium text-muted transition hover:border-accent hover:text-accent"
+              className="flex items-center justify-center gap-1.5 rounded-2xl bg-elevated/45 py-2.5 text-xs font-medium text-muted ring-1 ring-inset ring-borderline/60 transition hover:text-accent"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Add Custom Timer Preset</span>
+              <span>Add Custom Preset</span>
             </button>
           )}
         </div>

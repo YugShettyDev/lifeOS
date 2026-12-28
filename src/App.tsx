@@ -1,8 +1,7 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AppProvider, useApp } from "./context/AppContext";
-import { Header } from "./components/layout/Header";
-import { NextMoveBar } from "./components/layout/NextMoveBar";
+import { Sidebar } from "./components/layout/Sidebar";
 import { CommandPalette } from "./components/layout/CommandPalette";
 import { TodayView } from "./components/today/TodayView";
 import { AnalyticsView } from "./components/analytics/AnalyticsView";
@@ -16,6 +15,7 @@ import { PullFromBacklog } from "./components/overlays/PullFromBacklog";
 import { TaskEditorModal } from "./components/overlays/TaskEditorModal";
 import { CategoryManagerModal } from "./components/overlays/CategoryManagerModal";
 import { DayInspector } from "./components/overlays/DayInspector";
+import { ColorStudioDrawer } from "./components/overlays/ColorStudioDrawer";
 import { FloatingRewards } from "./components/ui/FloatingRewards";
 import { UpdateBanner } from "./components/layout/UpdateBanner";
 
@@ -26,9 +26,9 @@ function LifeOSShell() {
     return (
       <div className="flex h-full w-full items-center justify-center bg-canvas text-ink">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
-          <span className="font-mono text-xs tracking-wider text-muted">
-            Loading LifeOS...
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
+          <span className="font-mono text-[11px] tracking-wider text-muted">
+            Loading LifeOS…
           </span>
         </div>
       </div>
@@ -36,18 +36,18 @@ function LifeOSShell() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-canvas text-ink transition-colors duration-200">
-      <Header />
-      <NextMoveBar />
+    <div className="flex h-screen overflow-hidden bg-canvas text-ink transition-colors duration-300">
+      <Sidebar />
 
-      <main className="flex-1 overflow-y-auto px-4 py-4">
+      <main className="relative flex-1 overflow-y-auto px-6 py-7 lg:px-10 lg:py-8">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeView}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-[1160px]"
           >
             {activeView === "today" && <TodayView />}
             {activeView === "analytics" && <AnalyticsView />}
@@ -58,7 +58,8 @@ function LifeOSShell() {
         </AnimatePresence>
       </main>
 
-      {/* Global Overlays, Modals & Sanctuary */}
+      {/* Floating Overlays, Modals, Live Color Studio & Sanctuary */}
+      <ColorStudioDrawer />
       <CommandPalette />
       <FocusSanctuary />
       <UrgeShield />

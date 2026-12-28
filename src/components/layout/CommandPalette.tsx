@@ -40,6 +40,8 @@ export function CommandPalette() {
     startPresetFocus,
     startOpenFlow,
     setSkin,
+    toggleLightDark,
+    setColorStudioOpen,
   } = useApp();
 
   const [query, setQuery] = useState("");
@@ -57,6 +59,28 @@ export function CommandPalette() {
   const items = useMemo<CommandItem[]>(() => {
     const close = () => setCommandPaletteOpen(false);
     const list: CommandItem[] = [
+      {
+        id: "act-color-studio",
+        group: "Appearance",
+        label: "Open Floating Color Studio",
+        hint: "Full OKLCH / RGB spectrum",
+        icon: Palette,
+        action: () => {
+          close();
+          setColorStudioOpen(true);
+        },
+      },
+      {
+        id: "act-toggle-mode",
+        group: "Appearance",
+        label: "Toggle Light / Dark Mode",
+        hint: "1-click switch",
+        icon: Moon,
+        action: () => {
+          close();
+          toggleLightDark();
+        },
+      },
       {
         id: "act-new-task",
         group: "Actions",

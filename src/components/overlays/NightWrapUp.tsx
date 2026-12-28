@@ -30,6 +30,7 @@ export function NightWrapUp() {
     setColdTurkeyStatus,
     markDayWrappedUp,
     pushToast,
+    resolvedColors,
   } = useApp();
 
   const [step, setStep] = useState<0 | 1 | 2>(0);
@@ -71,8 +72,8 @@ export function NightWrapUp() {
     [data, selectedDateKey]
   );
 
-  const survivedColor = ctTracker?.color ?? "#52A684";
-  const lostColor = ctTracker?.lostColor ?? "#C84B4B";
+  const survivedColor = ctTracker?.color ?? resolvedColors.success;
+  const lostColor = ctTracker?.lostColor ?? resolvedColors.danger;
 
   const handleSaveScreenAndNext = () => {
     if (screenTracker) {

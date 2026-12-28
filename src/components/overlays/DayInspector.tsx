@@ -29,6 +29,7 @@ export function DayInspector() {
     setActiveView,
     deleteFocusSession,
     deleteBrainDump,
+    resolvedColors,
   } = useApp();
 
   const dateKey = inspectorDateKey;
@@ -46,8 +47,8 @@ export function DayInspector() {
   );
 
   const ctTracker = data.trackers.find((t) => t.isColdTurkey);
-  const survivedColor = ctTracker?.color ?? "#52A684";
-  const lostColor = ctTracker?.lostColor ?? "#C84B4B";
+  const survivedColor = ctTracker?.color ?? resolvedColors.success;
+  const lostColor = ctTracker?.lostColor ?? resolvedColors.danger;
 
   return (
     <Drawer

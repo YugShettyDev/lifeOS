@@ -3,18 +3,21 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: 13 19 31;
-  --bg-card: 22 29 43;
-  --bg-elevated: 30 39 58;
-  --border-color: 39 50 72;
-  --text-primary: 234 230 223;
-  --text-muted: 148 159 178;
-  --accent: 226 176 94;
-  --secondary: 74 124 155;
-  --warm-clay: 217 119 87;
-  --success: 82 166 132;
-  --danger: 200 75 75;
-  color-scheme: dark;
+  --bg-canvas: 245 244 240;
+  --bg-card: 255 255 255;
+  --bg-elevated: 239 237 232;
+  --border-color: 227 224 216;
+  --text-primary: 29 29 31;
+  --text-muted: 110 110 115;
+  --accent: 58 110 165;
+  --accent-ink: 255 255 255;
+  --secondary: 91 127 166;
+  --warm-clay: 199 107 74;
+  --success: 47 138 97;
+  --danger: 208 68 68;
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 10px 30px -18px rgba(0, 0, 0, 0.09);
+  --surface-ring: rgba(0, 0, 0, 0.045);
+  color-scheme: light;
 }
 
 * {
@@ -30,17 +33,30 @@ body,
   overflow: hidden;
   background-color: rgb(var(--bg-canvas));
   color: rgb(var(--text-primary));
-  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", "Inter",
+    "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek scrollbars */
+/* Native checkbox accent dynamically follows live theme */
+input[type="checkbox"] {
+  accent-color: rgb(var(--accent));
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.22);
+  color: rgb(var(--text-primary));
+}
+
+/* Whisper-quiet macOS-style scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -48,12 +64,36 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgb(var(--border-color) / 0.85);
+  background: rgb(var(--text-muted) / 0.22);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--text-muted) / 0.55);
+  background: rgb(var(--text-muted) / 0.42);
+}
+
+/* Sculpted Apple/Notion tonal surfaces (zero heavy boxy borders) */
+.surface-card {
+  background-color: rgb(var(--bg-card));
+  box-shadow: var(--surface-shadow);
+  border: 1px solid var(--surface-ring);
+  transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.surface-elevated {
+  background-color: rgb(var(--bg-elevated) / 0.72);
+  border: 1px solid rgb(var(--border-color) / 0.45);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.surface-well {
+  background-color: rgb(var(--bg-elevated) / 0.65);
+}
+
+.glass-panel {
+  background: rgb(var(--bg-card) / 0.82);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
 }
 
 /* Focus Sanctuary animations */
@@ -98,7 +138,7 @@ body,
     transform: scale(0.9);
   }
   50% {
-    opacity: 0.9;
+    opacity: 0.92;
     transform: scale(1.25);
   }
 }
@@ -115,7 +155,7 @@ body,
   animation: breatheGlow 6.5s ease-in-out infinite;
 }
 
-/* Subtle range slider styling */
+/* Sleek Apple-style range slider */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
@@ -124,7 +164,7 @@ input[type="range"] {
 }
 
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 5px;
+  height: 4px;
   border-radius: 999px;
   background: rgb(var(--border-color));
 }
@@ -132,47 +172,16 @@ input[type="range"]::-webkit-slider-runnable-track {
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  margin-top: -5px;
-  height: 15px;
-  width: 15px;
+  margin-top: -6px;
+  height: 16px;
+  width: 16px;
   border-radius: 999px;
-  background: rgb(var(--accent));
-  border: 2px solid rgb(var(--bg-card));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  background: rgb(var(--bg-card));
+  border: 2px solid rgb(var(--accent));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-/* Native color input cleanup */
-input[type="color"] {
-  -webkit-appearance: none;
-  appearance: none;
-  border: none;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 6px;
-}
-
-.glass-panel {
-  background: rgb(var(--bg-card) / 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.surface-card {
-  background-color: rgb(var(--bg-card));
-  border: 1px solid rgb(var(--border-color) / 0.85);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 28px -20px rgba(0, 0, 0, 0.45);
-}
-
-.surface-elevated {
-  background-color: rgb(var(--bg-elevated));
-  border: 1px solid rgb(var(--border-color) / 0.9);
+.accent-btn {
+  background-color: rgb(var(--accent));
+  color: rgb(var(--accent-ink));
 }

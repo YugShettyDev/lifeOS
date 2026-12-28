@@ -124,7 +124,7 @@ export function BacklogView() {
         <button
           type="button"
           onClick={openNewProject}
-          className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-canvas transition hover:brightness-105"
+          className="accent-btn flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm transition hover:brightness-105"
         >
           <Plus className="h-4 w-4" />
           <span>New Boss Fight</span>
@@ -288,10 +288,10 @@ export function BacklogView() {
                           {Array.from({ length: Math.min(30, step.unitsTotal) }, (_, i) => (
                             <span
                               key={i}
-                              className="h-3.5 w-6 rounded-[4px] border border-white/5 transition-colors"
+                              className="h-3.5 w-6 rounded-[5px] transition-colors"
                               style={{
                                 backgroundColor:
-                                  i < step.unitsDone ? proj.color : "rgba(148,163,184,0.14)",
+                                  i < step.unitsDone ? proj.color : "rgb(var(--border-color) / 0.55)",
                               }}
                             />
                           ))}

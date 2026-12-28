@@ -240,8 +240,8 @@ export function ShopView() {
                       disabled={!affordable}
                       className={`w-full rounded-xl py-2 text-xs font-semibold transition ${
                         affordable
-                          ? "bg-accent text-canvas hover:brightness-105"
-                          : "cursor-not-allowed border border-borderline bg-card/60 text-muted"
+                          ? "accent-btn hover:brightness-105"
+                          : "cursor-not-allowed bg-elevated/50 text-muted"
                       }`}
                     >
                       {affordable ? `Redeem for ${reward.cost} CR` : "Locked — Keep Grinding"}
@@ -317,7 +317,7 @@ export function ShopView() {
                   style={
                     unlockedAt
                       ? { backgroundColor: `${badge.color}22`, color: badge.color }
-                      : { backgroundColor: "rgba(148,163,184,0.12)", color: "#95A0B3" }
+                      : { backgroundColor: "rgb(var(--border-color) / 0.45)", color: "rgb(var(--text-muted))" }
                   }
                 >
                   {unlockedAt ? <Icon className="h-4 w-4" /> : <Lock className="h-4 w-4" />}

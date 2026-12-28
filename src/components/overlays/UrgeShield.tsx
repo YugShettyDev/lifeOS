@@ -4,7 +4,7 @@ import { ShieldCheck, Sparkles, X } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { buildLastNDays } from "../../utils/date";
 import { calculateTotals, getColdTurkeyStats, getDayRecord } from "../../utils/metrics";
-import { rgba } from "../../utils/color";
+import { getContrastText, mixHex, rgba } from "../../utils/color";
 
 export function UrgeShield() {
   const {
@@ -14,6 +14,8 @@ export function UrgeShield() {
     setUrgeShieldOpen,
     setColdTurkeyStatus,
     pushToast,
+    resolvedColors,
+    isLightMode,
   } = useApp();
 
   const duration = Math.max(10, data.settings.urgeShieldSeconds || 60);
@@ -38,8 +40,8 @@ export function UrgeShield() {
     () => data.trackers.find((t) => t.isColdTurkey) ?? null,
     [data.trackers]
   );
-  const survivedColor = ctTracker?.color ?? "#52A684";
-  const lostColor = ctTracker?.lostColor ?? "#C84B4B";
+  const survivedColor = ctTracker?.color ?? resolvedColors.success;
+  const lostColor = ctTracker?.lostColor ?? resolvedColors.danger;
 
   const stats = useMemo(() => getColdTurkeyStats(data, todayKey), [data, todayKey]);
   const totals = useMemo(() => calculateTotals(data), [data]);
@@ -50,14 +52,14 @@ export function UrgeShield() {
     return sorted.find((r) => r.cost > totals.spendableCredits) ?? sorted[0] ?? null;
   }, [data.rewards, totals.spendableCredits]);
 
-  // 4-4-6 breathing cadence prompt
   const elapsed = duration - remaining;
   const cyclePos = elapsed % 14;
   const breathPhase =
     cyclePos < 4 ? "Inhale slowly" : cyclePos < 8 ? "Hold steady" : "Exhale completely";
   const breathScale = cyclePos < 4 ? 1.15 : cyclePos < 8 ? 1.15 : 0.88;
-
   const canClose = remaining === 0;
+
+  const bgSurface = mixHex(resolvedColors.canvas, survivedColor, isLightMode ? 0.08 : 0.06);
 
   return (
     <AnimatePresence>
@@ -66,82 +68,78 @@ export function UrgeShield() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[92] flex flex-col items-center justify-center overflow-hidden bg-[#070B12]/97 p-6 text-[#EAE6DF] backdrop-blur-xl"
+          className="fixed inset-0 z-[92] flex flex-col items-center justify-center overflow-hidden p-6 backdrop-blur-2xl"
+          style={{ backgroundColor: bgSurface, color: resolvedColors.text }}
         >
-          {/* Breathing glow backdrop */}
           <div
-            className="pointer-events-none absolute h-[480px] w-[480px] rounded-full blur-[120px] transition-transform duration-1000 ease-in-out"
+            className="pointer-events-none absolute h-[500px] w-[500px] rounded-full blur-[120px] transition-transform duration-1000 ease-in-out"
             style={{
-              backgroundColor: rgba(survivedColor, 0.25),
+              backgroundColor: rgba(survivedColor, isLightMode ? 0.22 : 0.26),
               transform: `scale(${breathScale})`,
             }}
           />
 
           <div className="relative z-10 flex w-full max-w-lg flex-col items-center text-center">
             <div
-              className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border"
+              className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl"
               style={{
-                borderColor: rgba(survivedColor, 0.45),
-                backgroundColor: rgba(survivedColor, 0.14),
+                backgroundColor: rgba(survivedColor, 0.16),
                 color: survivedColor,
               }}
             >
               <ShieldCheck className="h-6 w-6" />
             </div>
 
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.25em] text-white/60">
-              Urge Shield Active
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
+              Urge Shield
             </span>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-white">
-              {canClose ? "Wave Passed. Your Call." : breathPhase}
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink">
+              {canClose ? "Wave passed. Your call." : breathPhase}
             </h2>
-            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-white/65">
-              Urges peak and fade within a minute. Don’t trade your streak and earned freedom
-              for five minutes of static.
+            <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted">
+              Urges crest and fade inside a minute. Stay steady for what you’ve already built.
             </p>
 
-            {/* Countdown ring */}
-            <div className="my-7 flex h-32 w-32 items-center justify-center rounded-full border-4 border-white/10 bg-white/5">
+            <div className="my-7 flex h-32 w-32 items-center justify-center rounded-full bg-card/75 shadow-lg ring-1 ring-borderline/60 backdrop-blur-xl">
               <div className="text-center">
                 <div
                   className="font-mono text-4xl font-bold tabular-nums"
-                  style={{ color: canClose ? survivedColor : "#FFFFFF" }}
+                  style={{ color: canClose ? survivedColor : resolvedColors.text }}
                 >
                   {remaining}s
                 </div>
-                <div className="font-mono text-[10px] uppercase tracking-wider text-white/50">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
                   {canClose ? "Unlocked" : "Hold line"}
                 </div>
               </div>
             </div>
 
-            {/* Current Green Tiles & Streak */}
-            <div className="w-full rounded-2xl border border-white/10 bg-white/5 p-4 text-left backdrop-blur-md">
+            <div className="surface-card w-full rounded-[22px] p-5 text-left">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white">
+                <span className="text-xs font-semibold text-ink">
                   Current Streak:{" "}
                   <span className="font-mono" style={{ color: survivedColor }}>
                     {stats.currentStreak} days
                   </span>
                 </span>
-                <span className="font-mono text-[11px] text-white/60">
-                  {stats.totalSurvived} green tiles earned
+                <span className="font-mono text-[11px] text-muted">
+                  {stats.totalSurvived} survived tiles
                 </span>
               </div>
-              <div className="mt-2.5 grid grid-cols-14 gap-1.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}>
+              <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}>
                 {last14.map((dk) => {
                   const st = getDayRecord(data, dk).coldTurkey;
                   return (
                     <span
                       key={dk}
-                      className="h-5 rounded-[4px]"
+                      className="h-5 rounded-md"
                       style={{
                         backgroundColor:
                           st === "survived"
                             ? survivedColor
                             : st === "lost"
                             ? lostColor
-                            : "rgba(255,255,255,0.1)",
+                            : "rgb(var(--border-color) / 0.55)",
                       }}
                     />
                   );
@@ -149,19 +147,19 @@ export function UrgeShield() {
               </div>
 
               {nextReward && (
-                <div className="mt-4 border-t border-white/10 pt-3">
+                <div className="mt-4 border-t border-borderline/60 pt-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 text-white/80">
-                      <Sparkles className="h-3.5 w-3.5 text-[#E2B05E]" />
+                    <span className="flex items-center gap-1.5 text-ink/90">
+                      <Sparkles className="h-3.5 w-3.5 text-accent" />
                       Next Reward: <strong>{nextReward.title}</strong>
                     </span>
-                    <span className="font-mono text-[11px] text-[#E2B05E]">
+                    <span className="font-mono text-[11px] font-semibold text-accent">
                       {totals.spendableCredits} / {nextReward.cost} CR
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-borderline/60">
                     <div
-                      className="h-full rounded-full bg-[#E2B05E] transition-all"
+                      className="h-full rounded-full bg-accent transition-all"
                       style={{
                         width: `${Math.min(
                           100,
@@ -174,7 +172,6 @@ export function UrgeShield() {
               )}
             </div>
 
-            {/* Action buttons */}
             <div className="mt-6 flex w-full items-center justify-center gap-3">
               {canClose ? (
                 <>
@@ -185,28 +182,31 @@ export function UrgeShield() {
                       setUrgeShieldOpen(false);
                       pushToast("Held the line! Day marked Survived.", "success");
                     }}
-                    className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white transition hover:brightness-110"
-                    style={{ backgroundColor: survivedColor }}
+                    className="flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold shadow-md transition hover:brightness-105"
+                    style={{
+                      backgroundColor: survivedColor,
+                      color: getContrastText(survivedColor),
+                    }}
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    <span>I Held the Line (Survived)</span>
+                    <span>Mark Survived</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setUrgeShieldOpen(false)}
-                    className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-medium text-white/80 hover:bg-white/10"
+                    className="flex items-center gap-1.5 rounded-full bg-card px-4 py-2.5 text-xs font-medium text-ink shadow-sm ring-1 ring-borderline/60 hover:bg-elevated"
                   >
                     <X className="h-3.5 w-3.5" />
-                    <span>Return to Cockpit</span>
+                    <span>Return</span>
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
                   onClick={() => setUrgeShieldOpen(false)}
-                  className="text-[11px] text-white/35 underline underline-offset-4 transition hover:text-white/65"
+                  className="text-[11px] text-muted/60 underline underline-offset-4 transition hover:text-ink"
                 >
-                  Emergency dismiss
+                  Dismiss early
                 </button>
               )}
             </div>

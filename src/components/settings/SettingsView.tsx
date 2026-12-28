@@ -59,6 +59,9 @@ export function SettingsView() {
     setSkin,
     overrideThemeColor,
     resetCustomThemeColors,
+    saveNewSkin,
+    deleteSkin,
+    setColorStudioOpen,
     updateSettings,
     setCategoryModalOpen,
     updateTracker,
@@ -72,7 +75,9 @@ export function SettingsView() {
   const [storageInfo, setStorageInfo] = useState<DataInfo | null>(null);
   const [confirmBlank, setConfirmBlank] = useState(false);
   const [confirmStarter, setConfirmStarter] = useState(false);
-  const [appVersion, setAppVersion] = useState("1.1.0");
+  const [newThemeName, setNewThemeName] = useState("");
+  const [newThemeMode, setNewThemeMode] = useState<"light" | "dark">("light");
+  const [appVersion, setAppVersion] = useState("1.2.0");
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [installingUpdate, setInstallingUpdate] = useState(false);
@@ -163,85 +168,157 @@ export function SettingsView() {
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-4">
-      {/* Theme Skins & Live HEX Overrides */}
-      <section className="surface-card rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+      {/* Theme Gallery & Custom Theme Builder */}
+      <section className="surface-card rounded-[22px] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <Palette className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-bold text-ink">Theme Skins & Live HEX Overrides</h2>
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight text-ink">
+                Themes & Full-Spectrum Studio
+              </h2>
+              <p className="text-[11px] text-muted">
+                Create, name, save, and switch custom themes across the full OKLCH / RGB spectrum.
+              </p>
+            </div>
           </div>
-          {Object.keys(data.settings.customColors).length > 0 && (
+
+          <div className="flex items-center gap-2">
+            {Object.keys(data.settings.customColors).length > 0 && (
+              <button
+                type="button"
+                onClick={resetCustomThemeColors}
+                className="flex items-center gap-1 rounded-full bg-elevated/70 px-3 py-1.5 text-xs text-muted hover:text-ink"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={resetCustomThemeColors}
-              className="flex items-center gap-1 rounded-lg border border-borderline px-2.5 py-1 text-xs text-muted hover:text-ink"
+              onClick={() => setColorStudioOpen(true)}
+              className="accent-btn flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:brightness-105"
             >
-              <RotateCcw className="h-3 w-3" />
-              <span>Reset Custom HEX</span>
+              <Palette className="h-3.5 w-3.5" />
+              <span>Open Floating Studio</span>
             </button>
-          )}
+          </div>
         </div>
 
-        {/* Built-in switchable Theme Skins */}
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {/* All saved themes (built-in + custom named) */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.skins.map((skin) => {
             const active = skin.id === data.settings.activeSkinId;
             return (
-              <button
+              <div
                 key={skin.id}
-                type="button"
-                onClick={() => setSkin(skin.id)}
-                className={`flex flex-col rounded-2xl border p-3.5 text-left transition ${
-                  active
-                    ? "border-accent ring-2 ring-accent/25"
-                    : "border-borderline/80 hover:border-borderline"
+                className={`group relative flex flex-col rounded-2xl p-4 text-left transition ${
+                  active ? "ring-2 ring-accent shadow-md" : "ring-1 ring-borderline/60 hover:ring-borderline"
                 }`}
                 style={{ backgroundColor: skin.colors.canvas }}
               >
-                <div className="flex items-center justify-between">
-                  <span
-                    className="text-xs font-bold"
-                    style={{ color: skin.colors.text }}
-                  >
-                    {skin.name}
-                  </span>
-                  <span
-                    className="rounded px-1.5 py-0.5 font-mono text-[9px] uppercase"
-                    style={{
-                      backgroundColor: skin.colors.card,
-                      color: skin.colors.muted,
-                    }}
-                  >
-                    {skin.mode}
-                  </span>
-                </div>
-                <div className="mt-3 flex gap-1.5">
-                  {[
-                    skin.colors.card,
-                    skin.colors.border,
-                    skin.colors.accent,
-                    skin.colors.secondary,
-                    skin.colors.clay,
-                  ].map((c, i) => (
+                <button
+                  type="button"
+                  onClick={() => setSkin(skin.id)}
+                  className="flex flex-col text-left"
+                >
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      key={i}
-                      className="h-5 flex-1 rounded-md border border-white/10"
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
-              </button>
+                      className="truncate text-xs font-bold"
+                      style={{ color: skin.colors.text }}
+                    >
+                      {skin.name}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {skin.isCustom && (
+                        <span
+                          className="rounded px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase"
+                          style={{
+                            backgroundColor: `${skin.colors.accent}28`,
+                            color: skin.colors.accent,
+                          }}
+                        >
+                          Custom
+                        </span>
+                      )}
+                      <span
+                        className="rounded px-1.5 py-0.5 font-mono text-[9px] uppercase"
+                        style={{
+                          backgroundColor: skin.colors.card,
+                          color: skin.colors.muted,
+                        }}
+                      >
+                        {skin.mode}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex gap-1.5">
+                    {[
+                      skin.colors.card,
+                      skin.colors.elevated,
+                      skin.colors.accent,
+                      skin.colors.secondary,
+                      skin.colors.clay,
+                    ].map((c, i) => (
+                      <span
+                        key={i}
+                        className="h-5 flex-1 rounded-lg ring-1 ring-black/10"
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </button>
+                {skin.isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => deleteSkin(skin.id)}
+                    className="absolute right-2 top-2 rounded-lg p-1 opacity-0 transition group-hover:opacity-100"
+                    style={{ backgroundColor: skin.colors.card, color: skin.colors.danger }}
+                    title="Delete custom theme"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>
 
-        {/* Full Live HEX Pickers */}
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Save current palette as a brand-new named theme */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveNewSkin(newThemeName || "My Custom Theme", newThemeMode, resolvedColors);
+            setNewThemeName("");
+          }}
+          className="mt-5 flex flex-wrap items-center gap-2.5 rounded-2xl bg-elevated/50 p-3.5"
+        >
+          <input
+            value={newThemeName}
+            onChange={(e) => setNewThemeName(e.target.value)}
+            placeholder="Name a new theme from the colors below (e.g. Kyoto Fog, Espresso)…"
+            className="min-w-[220px] flex-1 rounded-xl bg-card px-3.5 py-2 text-xs text-ink placeholder:text-muted/65 outline-none ring-1 ring-borderline/50 focus:ring-accent"
+          />
+          <select
+            value={newThemeMode}
+            onChange={(e) => setNewThemeMode(e.target.value as "light" | "dark")}
+            className="rounded-xl bg-card px-3 py-2 text-xs text-ink outline-none ring-1 ring-borderline/50"
+          >
+            <option value="light">Light Base</option>
+            <option value="dark">Dark Base</option>
+          </select>
+          <button
+            type="submit"
+            className="accent-btn rounded-xl px-4 py-2 text-xs font-semibold shadow-sm transition hover:brightness-105"
+          >
+            Save as New Theme
+          </button>
+        </form>
+
+        {/* Full Spectrum Token Overrides */}
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {COLOR_KEYS.map(({ key, label }) => (
-            <div
-              key={key}
-              className="rounded-xl border border-borderline/75 bg-elevated/35 px-3 py-2"
-            >
+            <div key={key} className="rounded-xl bg-elevated/45 px-3 py-2">
               <ColorPicker
                 label={label}
                 value={resolvedColors[key]}
@@ -622,7 +699,7 @@ export function SettingsView() {
                     onChange={(e) =>
                       updateTracker(t.id, { countsForConsistency: e.target.checked })
                     }
-                    className="h-3.5 w-3.5 accent-[#E2B05E]"
+                    className="h-3.5 w-3.5"
                   />
                   <span>Consistency</span>
                 </label>
@@ -632,7 +709,7 @@ export function SettingsView() {
                       type="checkbox"
                       checked={t.pinned}
                       onChange={(e) => updateTracker(t.id, { pinned: e.target.checked })}
-                      className="h-3.5 w-3.5 accent-[#E2B05E]"
+                      className="h-3.5 w-3.5"
                     />
                     <span>Pinned</span>
                   </label>

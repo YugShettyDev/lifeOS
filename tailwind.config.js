@@ -11,6 +11,7 @@ export default {
         ink: "rgb(var(--text-primary) / <alpha-value>)",
         muted: "rgb(var(--text-muted) / <alpha-value>)",
         accent: "rgb(var(--accent) / <alpha-value>)",
+        "accent-ink": "rgb(var(--accent-ink) / <alpha-value>)",
         secondary: "rgb(var(--secondary) / <alpha-value>)",
         clay: "rgb(var(--warm-clay) / <alpha-value>)",
         success: "rgb(var(--success) / <alpha-value>)",
