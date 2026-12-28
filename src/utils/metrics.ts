@@ -1,12 +1,14 @@
 import type {
   AppData,
   DayRecord,
+  MilestoneDefinition,
   RankThreshold,
   Task,
   ThemeColors,
   ThemeSkin,
   Tracker,
 } from "../types";
+import { MILESTONE_DEFINITIONS } from "../defaults";
 import { addDays, formatMinutesCompact, getDayOfWeekMonFirst } from "./date";
 
 export function getEmptyDayRecord(dateKey: string): DayRecord {
@@ -266,6 +268,21 @@ export function calculateTotals(data: AppData): EconomyTotals {
     if (project.rewardClaimed) {
       xp += project.rewardXp;
       creditsEarned += project.rewardCredits;
+    }
+  }
+
+  // Claimed milestone rewards
+  const claimedSet = new Set(data.claimedBadges ?? []);
+  for (const m of MILESTONE_DEFINITIONS) {
+    if (claimedSet.has(m.id)) {
+      xp += m.rewardXp;
+      creditsEarned += m.rewardCredits;
+    }
+  }
+  for (const cm of data.customMilestones ?? []) {
+    if (cm.completedAt) {
+      xp += cm.rewardXp;
+      creditsEarned += cm.rewardCredits;
     }
   }
 
@@ -602,42 +619,79 @@ export function getWeeklyRecap(data: AppData, endDateKey: string): WeeklyRecap {
   };
 }
 
-export function findNewUnlockedBadges(data: AppData, todayKey: string): string[] {
-  const unlocked = data.unlockedBadges;
-  const newlyUnlocked: string[] = [];
+export interface MilestoneProgressItem {
+  def: MilestoneDefinition;
+  current: number;
+  target: number;
+  percent: number;
+  unlocked: boolean;
+  unlockedAt?: string;
+  claimed: boolean;
+  equipped: boolean;
+}
+
+export function getMilestoneMetrics(data: AppData, todayKey: string) {
   const totals = calculateTotals(data);
   const ct = getColdTurkeyStats(data, todayKey);
+  const allRecords = Object.values(data.dayRecords);
 
-  const lockedDaysCount = Object.keys(data.dayRecords).filter(
+  const lockedDays = Object.keys(data.dayRecords).filter(
     (k) => getDayConsistency(data, k).locked
   ).length;
-
-  const hasClearedProject = data.projects.some(
+  const clearedProjects = data.projects.filter(
     (p) => p.steps.length > 0 && p.steps.every((s) => s.unitsDone >= s.unitsTotal)
-  );
+  ).length;
+  const pulseLogs = allRecords.filter((r) => r.sleepHours !== null || r.energy !== null).length;
+  const wrapups = allRecords.filter((r) => r.wrappedUp).length;
 
-  if (!unlocked["first-step"] && (totals.totalCompletedTasks >= 1 || totals.totalFocusMinutes >= 1)) {
-    newlyUnlocked.push("first-step");
-  }
-  if (!unlocked["ct-3"] && ct.bestStreak >= 3) {
-    newlyUnlocked.push("ct-3");
-  }
-  if (!unlocked["ct-7"] && ct.bestStreak >= 7) {
-    newlyUnlocked.push("ct-7");
-  }
-  if (!unlocked["focus-10h"] && totals.totalFocusMinutes >= 600) {
-    newlyUnlocked.push("focus-10h");
-  }
-  if (!unlocked["consistency-5"] && lockedDaysCount >= 5) {
-    newlyUnlocked.push("consistency-5");
-  }
-  if (!unlocked["project-cleared"] && hasClearedProject) {
-    newlyUnlocked.push("project-cleared");
-  }
-  if (!unlocked["reward-earned"] && data.redemptions.length >= 1) {
-    newlyUnlocked.push("reward-earned");
-  }
+  return {
+    ct_best_streak: ct.bestStreak,
+    focus_hours: Number((totals.totalFocusMinutes / 60).toFixed(1)),
+    locked_days: lockedDays,
+    completed_tasks: totals.totalCompletedTasks,
+    cleared_projects: clearedProjects,
+    redemptions: data.redemptions.length,
+    pulse_logs: pulseLogs,
+    wrapups,
+  };
+}
 
+export function getMilestoneProgressList(
+  data: AppData,
+  todayKey: string
+): MilestoneProgressItem[] {
+  const metrics = getMilestoneMetrics(data, todayKey);
+  const claimedSet = new Set(data.claimedBadges ?? []);
+
+  return MILESTONE_DEFINITIONS.map((def) => {
+    const raw = metrics[def.metricKey] ?? 0;
+    const current = Math.min(raw, def.target);
+    const percent = Math.min(100, Math.round((raw / Math.max(1, def.target)) * 100));
+    const unlockedAt = data.unlockedBadges[def.id];
+    const unlocked = !!unlockedAt || raw >= def.target;
+    return {
+      def,
+      current,
+      target: def.target,
+      percent,
+      unlocked,
+      unlockedAt,
+      claimed: claimedSet.has(def.id),
+      equipped: data.equippedArtifactId === def.id,
+    };
+  });
+}
+
+export function findNewUnlockedBadges(data: AppData, todayKey: string): string[] {
+  const unlocked = data.unlockedBadges;
+  const metrics = getMilestoneMetrics(data, todayKey);
+  const newlyUnlocked: string[] = [];
+
+  for (const def of MILESTONE_DEFINITIONS) {
+    if (!unlocked[def.id] && (metrics[def.metricKey] ?? 0) >= def.target) {
+      newlyUnlocked.push(def.id);
+    }
+  }
   return newlyUnlocked;
 }
 

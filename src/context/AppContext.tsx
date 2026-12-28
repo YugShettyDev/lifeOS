@@ -13,6 +13,7 @@ import type {
   AppSettings,
   Category,
   ColdTurkeyEntry,
+  CustomMilestone,
   DayRecord,
   FloatingReward,
   FocusPreset,
@@ -27,7 +28,7 @@ import type {
   Tracker,
   ViewId,
 } from "../types";
-import { BADGE_DEFINITIONS, createBlankCanvasData, createStarterData, uid } from "../defaults";
+import { MILESTONE_DEFINITIONS, createBlankCanvasData, createStarterData, uid } from "../defaults";
 import { getContrastText, hexToRgbTriplet } from "../utils/color";
 import { addDays, getTodayKey } from "../utils/date";
 import {
@@ -192,6 +193,14 @@ interface AppContextValue {
   redeemReward: (rewardId: string, availableCredits: number, event?: React.MouseEvent) => boolean;
   deleteRedemption: (redemptionId: string) => void;
 
+  // Milestones & Artifacts
+  claimMilestoneReward: (milestoneId: string, event?: React.MouseEvent) => void;
+  claimAllReadyMilestones: () => void;
+  equipArtifact: (artifactId: string | null) => void;
+  addCustomMilestone: (milestone: Omit<CustomMilestone, "id">) => void;
+  toggleCustomMilestoneComplete: (id: string, event?: React.MouseEvent) => void;
+  deleteCustomMilestone: (id: string) => void;
+
   // Persistence actions
   replaceAllData: (nextData: AppData, toastText?: string) => void;
   resetToBlankCanvas: () => void;
@@ -245,6 +254,9 @@ function normalizeImportedData(raw: AppData): AppData {
     redemptions: Array.isArray(raw.redemptions) ? raw.redemptions : [],
     dayRecords: raw.dayRecords ?? {},
     unlockedBadges: raw.unlockedBadges ?? {},
+    claimedBadges: Array.isArray(raw.claimedBadges) ? raw.claimedBadges : [],
+    equippedArtifactId: raw.equippedArtifactId ?? null,
+    customMilestones: Array.isArray(raw.customMilestones) ? raw.customMilestones : [],
     bonusXp: typeof raw.bonusXp === "number" ? raw.bonusXp : 0,
     bonusCredits: typeof raw.bonusCredits === "number" ? raw.bonusCredits : 0,
     spentCredits: typeof raw.spentCredits === "number" ? raw.spentCredits : 0,
@@ -452,9 +464,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         return { ...prev, unlockedBadges: nextBadges };
       });
-      const firstDef = BADGE_DEFINITIONS.find((b) => b.id === newly[0]);
+      const firstDef = MILESTONE_DEFINITIONS.find((b) => b.id === newly[0]);
       if (firstDef) {
-        pushToast(`Badge Unlocked: ${firstDef.title}`, "accent");
+        pushToast(`Milestone Unlocked: ${firstDef.title} — claim +${firstDef.rewardCredits} CR in Shop!`, "accent");
       }
     }
   }, [data, hydrated, todayKey, pushToast]);
@@ -1333,6 +1345,109 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     pushToast("Refunded redemption entry.", "info");
   }, [pushToast]);
 
+  // Milestones & Collectible Artifacts
+  const claimMilestoneReward = useCallback(
+    (milestoneId: string, event?: React.MouseEvent) => {
+      const def = MILESTONE_DEFINITIONS.find((m) => m.id === milestoneId);
+      if (!def) return;
+      if ((data.claimedBadges ?? []).includes(milestoneId)) return;
+      setData((prev) => ({
+        ...prev,
+        claimedBadges: [...(prev.claimedBadges ?? []), milestoneId],
+        unlockedBadges: prev.unlockedBadges[milestoneId]
+          ? prev.unlockedBadges
+          : { ...prev.unlockedBadges, [milestoneId]: new Date().toISOString() },
+      }));
+      playFocusCompleteChime(data.settings.soundEnabled);
+      spawnFloating(
+        `+${def.rewardXp} XP  +${def.rewardCredits} CR · ${def.artifactName}`,
+        def.color,
+        event?.clientX,
+        event?.clientY
+      );
+      pushToast(`Claimed ${def.artifactName} (+${def.rewardCredits} CR)!`, "success");
+    },
+    [data.claimedBadges, data.settings.soundEnabled, pushToast, spawnFloating]
+  );
+
+  const claimAllReadyMilestones = useCallback(() => {
+    const claimedSet = new Set(data.claimedBadges ?? []);
+    const ready = MILESTONE_DEFINITIONS.filter(
+      (m) => !!data.unlockedBadges[m.id] && !claimedSet.has(m.id)
+    );
+    if (ready.length === 0) return;
+    const totalCr = ready.reduce((s, m) => s + m.rewardCredits, 0);
+    const totalXp = ready.reduce((s, m) => s + m.rewardXp, 0);
+    setData((prev) => ({
+      ...prev,
+      claimedBadges: [...new Set([...(prev.claimedBadges ?? []), ...ready.map((m) => m.id)])],
+    }));
+    playFocusCompleteChime(data.settings.soundEnabled);
+    spawnFloating(`+${totalXp} XP  +${totalCr} CR`, resolvedColors.accent);
+    pushToast(`Claimed ${ready.length} milestone rewards (+${totalCr} CR)!`, "success");
+  }, [data.claimedBadges, data.settings.soundEnabled, data.unlockedBadges, pushToast, resolvedColors.accent, spawnFloating]);
+
+  const equipArtifact = useCallback(
+    (artifactId: string | null) => {
+      playClick(data.settings.soundEnabled);
+      setData((prev) => ({
+        ...prev,
+        equippedArtifactId: prev.equippedArtifactId === artifactId ? null : artifactId,
+      }));
+    },
+    [data.settings.soundEnabled]
+  );
+
+  const addCustomMilestone = useCallback(
+    (milestone: Omit<CustomMilestone, "id">) => {
+      const next: CustomMilestone = { ...milestone, id: uid("cm") };
+      setData((prev) => ({
+        ...prev,
+        customMilestones: [next, ...(prev.customMilestones ?? [])],
+      }));
+      playClick(data.settings.soundEnabled);
+      pushToast(`Added custom milestone: ${next.title}`, "accent");
+    },
+    [data.settings.soundEnabled, pushToast]
+  );
+
+  const toggleCustomMilestoneComplete = useCallback(
+    (id: string, event?: React.MouseEvent) => {
+      const item = (data.customMilestones ?? []).find((m) => m.id === id);
+      if (!item) return;
+      const completing = !item.completedAt;
+      setData((prev) => ({
+        ...prev,
+        customMilestones: (prev.customMilestones ?? []).map((m) =>
+          m.id === id
+            ? { ...m, completedAt: completing ? new Date().toISOString() : undefined }
+            : m
+        ),
+      }));
+      if (completing) {
+        playFocusCompleteChime(data.settings.soundEnabled);
+        spawnFloating(
+          `+${item.rewardXp} XP  +${item.rewardCredits} CR · ${item.artifactName}`,
+          item.color,
+          event?.clientX,
+          event?.clientY
+        );
+        pushToast(`Completed ${item.title}! Unlocked ${item.artifactName}.`, "success");
+      } else {
+        playClick(data.settings.soundEnabled);
+      }
+    },
+    [data.customMilestones, data.settings.soundEnabled, pushToast, spawnFloating]
+  );
+
+  const deleteCustomMilestone = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      customMilestones: (prev.customMilestones ?? []).filter((m) => m.id !== id),
+      equippedArtifactId: prev.equippedArtifactId === id ? null : prev.equippedArtifactId,
+    }));
+  }, []);
+
   // Persistence helpers
   const replaceAllData = useCallback(
     (nextData: AppData, toastText = "Data loaded successfully.") => {
@@ -1447,6 +1562,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     deleteReward,
     redeemReward,
     deleteRedemption,
+    claimMilestoneReward,
+    claimAllReadyMilestones,
+    equipArtifact,
+    addCustomMilestone,
+    toggleCustomMilestoneComplete,
+    deleteCustomMilestone,
     replaceAllData,
     resetToBlankCanvas,
     resetToStarterPreset,

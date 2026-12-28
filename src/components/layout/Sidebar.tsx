@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import type { ViewId } from "../../types";
-import { calculateTotals } from "../../utils/metrics";
+import { calculateTotals, getMilestoneProgressList } from "../../utils/metrics";
+import { MILESTONE_DEFINITIONS } from "../../defaults";
+import { ArtifactEmblem } from "../ui/ArtifactEmblem";
 import { formatClockTime } from "../../utils/date";
 
 const NAV_ITEMS: Array<{
@@ -34,6 +36,7 @@ export function Sidebar() {
   const {
     data,
     now,
+    todayKey,
     activeView,
     setActiveView,
     isLightMode,
@@ -48,6 +51,19 @@ export function Sidebar() {
   } = useApp();
 
   const totals = useMemo(() => calculateTotals(data), [data]);
+  const unclaimedCount = useMemo(
+    () => getMilestoneProgressList(data, todayKey).filter((m) => m.unlocked && !m.claimed).length,
+    [data, todayKey]
+  );
+  const equippedArtifact = useMemo(() => {
+    const id = data.equippedArtifactId;
+    if (!id) return null;
+    const builtIn = MILESTONE_DEFINITIONS.find((m) => m.id === id);
+    if (builtIn) return { shape: builtIn.artifactShape, color: builtIn.color, name: builtIn.artifactName };
+    const custom = (data.customMilestones ?? []).find((c) => c.id === id);
+    if (custom) return { shape: custom.artifactShape, color: custom.color, name: custom.artifactName };
+    return null;
+  }, [data.equippedArtifactId, data.customMilestones]);
 
   return (
     <aside className="flex h-screen w-[228px] shrink-0 flex-col justify-between border-r border-borderline/60 bg-elevated/45 px-3 py-4 backdrop-blur-xl select-none">
@@ -192,26 +208,47 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => setActiveView("shop")}
-            className="group flex items-center justify-between rounded-xl bg-card/60 px-3 py-2 ring-1 ring-borderline/40 transition hover:bg-card"
-            title="Open Shop, Rank & Badges"
+            className="group relative flex items-center justify-between rounded-xl bg-card/60 px-3 py-2 ring-1 ring-borderline/40 transition hover:bg-card"
+            title={
+              equippedArtifact
+                ? `${equippedArtifact.name} · Open Shop & Artifact Vault`
+                : "Open Shop, Rank & Artifact Vault"
+            }
           >
             <div className="flex items-center gap-2">
-              <span
-                className="flex h-5 w-5 items-center justify-center rounded-md font-mono text-[10px] font-bold"
-                style={{
-                  backgroundColor: `${totals.currentRank.color}22`,
-                  color: totals.currentRank.color,
-                }}
-              >
-                {totals.currentRank.rank}
-              </span>
+              {equippedArtifact ? (
+                <ArtifactEmblem
+                  shape={equippedArtifact.shape}
+                  color={equippedArtifact.color}
+                  size={20}
+                  glow
+                />
+              ) : (
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-md font-mono text-[10px] font-bold"
+                  style={{
+                    backgroundColor: `${totals.currentRank.color}22`,
+                    color: totals.currentRank.color,
+                  }}
+                >
+                  {totals.currentRank.rank}
+                </span>
+              )}
               <span className="font-mono text-[11px] font-medium text-muted group-hover:text-ink">
-                {totals.totalXp} XP
+                {totals.currentRank.rank} · {totals.totalXp}
               </span>
             </div>
-            <span className="font-mono text-[11px] font-semibold tabular-nums text-accent">
-              {totals.spendableCredits} CR
-            </span>
+            <div className="flex items-center gap-1.5">
+              {unclaimedCount > 0 && (
+                <span
+                  className="h-2 w-2 rounded-full bg-accent animate-pulse"
+                  title={`${unclaimedCount} milestone reward(s) ready to claim!`}
+                />
+              )}
+              <span className="font-mono text-[11px] font-semibold tabular-nums text-accent">
+                {totals.spendableCredits} CR
+              </span>
+            </div>
           </button>
         )}
       </div>

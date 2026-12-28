@@ -181,6 +181,63 @@ export interface AppSettings {
   rankThresholds: RankThreshold[];
 }
 
+export type MilestoneRarity = "common" | "rare" | "epic" | "mythic";
+export type MilestoneCategory = "discipline" | "focus" | "consistency" | "execution" | "vault" | "custom";
+export type ArtifactShape =
+  | "seal"
+  | "compass"
+  | "shield"
+  | "monolith"
+  | "crown"
+  | "sun"
+  | "hourglass"
+  | "prism"
+  | "astrolabe"
+  | "tile"
+  | "ring"
+  | "lattice"
+  | "quill"
+  | "crest"
+  | "key"
+  | "lantern";
+
+export interface MilestoneDefinition {
+  id: string;
+  title: string;
+  description: string;
+  category: MilestoneCategory;
+  rarity: MilestoneRarity;
+  target: number;
+  unit: string;
+  rewardXp: number;
+  rewardCredits: number;
+  artifactName: string;
+  artifactShape: ArtifactShape;
+  color: string;
+  metricKey:
+    | "ct_best_streak"
+    | "focus_hours"
+    | "locked_days"
+    | "completed_tasks"
+    | "cleared_projects"
+    | "redemptions"
+    | "pulse_logs"
+    | "wrapups";
+}
+
+export interface CustomMilestone {
+  id: string;
+  title: string;
+  description: string;
+  rarity: MilestoneRarity;
+  rewardXp: number;
+  rewardCredits: number;
+  artifactName: string;
+  artifactShape: ArtifactShape;
+  color: string;
+  completedAt?: string;
+}
+
 export interface AppData {
   version: number;
   settings: AppSettings;
@@ -194,6 +251,9 @@ export interface AppData {
   redemptions: RedemptionEntry[];
   dayRecords: Record<string, DayRecord>;
   unlockedBadges: Record<string, string>; // badgeId -> ISO timestamp
+  claimedBadges?: string[]; // badgeIds whose CR/XP reward has been claimed
+  equippedArtifactId?: string | null;
+  customMilestones?: CustomMilestone[];
   bonusXp: number;
   bonusCredits: number;
   spentCredits: number;

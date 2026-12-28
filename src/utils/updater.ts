@@ -11,12 +11,12 @@ export interface UpdateCheckResult {
 }
 
 export async function getCurrentAppVersion(): Promise<string> {
-  if (!isTauriEnvironment()) return "1.2.0";
+  if (!isTauriEnvironment()) return "1.3.0";
   try {
     const { getVersion } = await import("@tauri-apps/api/app");
     return await getVersion();
   } catch {
-    return "1.2.0";
+    return "1.3.0";
   }
 }
 
