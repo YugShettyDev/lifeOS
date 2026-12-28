@@ -1,7 +1,7 @@
 {
   "name": "lifeos-desktop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,8 @@
     "@tauri-apps/api": "~2.12.0",
     "@tauri-apps/plugin-dialog": "~2.8.0",
     "@tauri-apps/plugin-notification": "~2.8.0",
+    "@tauri-apps/plugin-process": "~2.2.0",
+    "@tauri-apps/plugin-updater": "~2.8.0",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",

@@ -4,6 +4,7 @@ import {
   Bell,
   Clock,
   Download,
+  DownloadCloud,
   Eraser,
   FolderOpen,
   Gamepad2,
@@ -28,6 +29,12 @@ import {
   restoreBackupByName,
   sendDesktopNotification,
 } from "../../utils/storage";
+import {
+  checkForAppUpdate,
+  downloadAndInstallUpdate,
+  getCurrentAppVersion,
+  type UpdateCheckResult,
+} from "../../utils/updater";
 import { ColorPicker } from "../ui/ColorPicker";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
@@ -65,6 +72,11 @@ export function SettingsView() {
   const [storageInfo, setStorageInfo] = useState<DataInfo | null>(null);
   const [confirmBlank, setConfirmBlank] = useState(false);
   const [confirmStarter, setConfirmStarter] = useState(false);
+  const [appVersion, setAppVersion] = useState("1.1.0");
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<number | null>(null);
 
   const refreshStorageInfo = async () => {
     const info = await getStorageInfo();
@@ -73,7 +85,35 @@ export function SettingsView() {
 
   useEffect(() => {
     refreshStorageInfo();
+    getCurrentAppVersion().then(setAppVersion);
   }, []);
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    const res = await checkForAppUpdate();
+    setUpdateResult(res);
+    setCheckingUpdate(false);
+    if (res.available && res.version) {
+      pushToast(`Update v${res.version} is available!`, "accent");
+    } else if (res.unsupportedInBrowser) {
+      pushToast("Update checks run inside the installed desktop app.", "info");
+    } else if (res.error) {
+      pushToast(`Update check failed: ${res.error}`, "danger");
+    } else {
+      pushToast(`You're on the latest version (v${res.currentVersion}).`, "success");
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    setInstallingUpdate(true);
+    setUpdateProgress(0);
+    try {
+      await downloadAndInstallUpdate((pct) => setUpdateProgress(pct));
+    } catch (err) {
+      setInstallingUpdate(false);
+      pushToast(`Update failed: ${err instanceof Error ? err.message : String(err)}`, "danger");
+    }
+  };
 
   const handleExport = async () => {
     try {
@@ -465,6 +505,69 @@ export function SettingsView() {
           </div>
         </section>
       </div>
+
+      {/* App Updates & Auto-Updater */}
+      <section className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+            <DownloadCloud className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-ink">App Updates</h2>
+              <span className="rounded-md bg-elevated px-2 py-0.5 font-mono text-[10px] font-semibold text-muted">
+                v{appVersion}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-muted">
+              {updateResult?.available && updateResult.version
+                ? `Version v${updateResult.version} is ready to install. Your local data stays safe.`
+                : updateResult?.error
+                ? `Could not check right now: ${updateResult.error}`
+                : updateResult?.unsupportedInBrowser
+                ? "Automatic updates run inside the native Windows desktop app."
+                : "Checks GitHub Releases automatically on launch for signed updates."}
+            </p>
+            {installingUpdate && (
+              <div className="mt-2 w-60">
+                <div className="mb-1 flex justify-between font-mono text-[10px] text-accent">
+                  <span>Downloading & installing...</span>
+                  <span>{updateProgress !== null ? `${updateProgress}%` : "..."}</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                  <div
+                    className="h-full rounded-full bg-accent transition-all"
+                    style={{ width: `${updateProgress ?? 50}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {updateResult?.available ? (
+            <button
+              type="button"
+              disabled={installingUpdate}
+              onClick={handleInstallUpdate}
+              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-canvas transition hover:brightness-105 disabled:opacity-60"
+            >
+              {installingUpdate ? "Installing..." : `Install v${updateResult.version} & Restart`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={checkingUpdate}
+              onClick={handleCheckUpdate}
+              className="flex items-center gap-1.5 rounded-xl border border-borderline bg-elevated/70 px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-accent/50 disabled:opacity-60"
+            >
+              <RefreshCcw className={`h-3.5 w-3.5 ${checkingUpdate ? "animate-spin" : ""}`} />
+              <span>{checkingUpdate ? "Checking..." : "Check for Updates"}</span>
+            </button>
+          )}
+        </div>
+      </section>
 
       {/* Category & Tracker Managers */}
       <section className="surface-card rounded-2xl p-5">

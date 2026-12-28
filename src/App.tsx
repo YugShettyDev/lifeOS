@@ -17,6 +17,7 @@ import { TaskEditorModal } from "./components/overlays/TaskEditorModal";
 import { CategoryManagerModal } from "./components/overlays/CategoryManagerModal";
 import { DayInspector } from "./components/overlays/DayInspector";
 import { FloatingRewards } from "./components/ui/FloatingRewards";
+import { UpdateBanner } from "./components/layout/UpdateBanner";
 
 function LifeOSShell() {
   const { activeView, hydrated } = useApp();
@@ -67,6 +68,7 @@ function LifeOSShell() {
       <CategoryManagerModal />
       <DayInspector />
       <FloatingRewards />
+      <UpdateBanner />
     </div>
   );
 }
