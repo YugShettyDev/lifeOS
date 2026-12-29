@@ -620,12 +620,28 @@ export function ShopView() {
               const rMeta = RARITY_META[def.rarity];
               const canClaim = unlocked && !claimed;
 
+              const isShimmery = unlocked && def.rarity !== "common";
               return (
                 <div
                   key={def.id}
+                  onMouseMove={
+                    isShimmery
+                      ? (e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          e.currentTarget.style.setProperty(
+                            "--mx",
+                            `${((e.clientX - rect.left) / rect.width) * 100}%`
+                          );
+                          e.currentTarget.style.setProperty(
+                            "--my",
+                            `${((e.clientY - rect.top) / rect.height) * 100}%`
+                          );
+                        }
+                      : undefined
+                  }
                   className={`surface-card relative flex flex-col justify-between rounded-[22px] p-4 transition ${
-                    unlocked ? "hover:-translate-y-0.5" : "opacity-80"
-                  }`}
+                    isShimmery ? "artifact-sheen " : ""
+                  }${unlocked ? "hover:-translate-y-0.5" : "opacity-80"}`}
                   style={
                     canClaim
                       ? { boxShadow: `0 0 0 1.5px ${def.color}88 inset, 0 12px 32px -18px ${def.color}66` }

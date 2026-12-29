@@ -202,3 +202,54 @@ input[type="range"]::-webkit-slider-thumb {
   background-color: rgb(var(--accent));
   color: rgb(var(--accent-ink));
 }
+
+/* Font mood pairings */
+html[data-font="serif"] h1,
+html[data-font="serif"] h2,
+html[data-font="serif"] .editorial-heading {
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+}
+
+html[data-font="mono"] h1,
+html[data-font="mono"] h2,
+html[data-font="mono"] .editorial-heading {
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  letter-spacing: -0.03em;
+}
+
+/* Tactile fine matte film grain over canvas */
+.canvas-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.022;
+  mix-blend-mode: overlay;
+}
+
+html[data-mode="light"] .canvas-grain {
+  opacity: 0.018;
+  mix-blend-mode: multiply;
+}
+
+/* Subtle cursor-reactive specular sheen for Rare/Epic/Mythic Artifact cards */
+.artifact-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.artifact-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.2),
+    transparent 68%
+  );
+}
+
+.artifact-sheen:hover::before {
+  opacity: 1;
+}

@@ -163,6 +163,7 @@ export interface RankThreshold {
 export type SanctuaryStyle = "aurora" | "starfield" | "breathing" | "cover";
 export type AmbientSound = "none" | "brown" | "rain";
 export type SurfaceStyle = "solid" | "frosted";
+export type FontMood = "sans" | "serif" | "mono";
 
 export interface AppSettings {
   activeSkinId: string;
@@ -185,6 +186,8 @@ export interface AppSettings {
   coverPositionY?: number;
   coverPalette?: string[];
   surfaceStyle?: SurfaceStyle;
+  fontMood?: FontMood;
+  sidebarCollapsed?: boolean;
 }
 
 export type MilestoneRarity = "common" | "rare" | "epic" | "mythic";

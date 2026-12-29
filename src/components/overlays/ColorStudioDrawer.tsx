@@ -2,11 +2,12 @@ import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Moon, Palette, Plus, RotateCcw, Sparkles, Sun, Trash2, X } from "lucide-react";
 import { useApp } from "../../context/AppContext";
-import type { ThemeColors } from "../../types";
+import type { FontMood, ThemeColors } from "../../types";
 import {
   generatePaletteFromSeed,
   type HarmonyMode,
 } from "../../utils/color";
+import { COVER_PRESETS } from "../../utils/coverPresets";
 import { SpectrumPicker } from "../ui/SpectrumPicker";
 
 type StudioTab = "generate" | "craft" | "themes";
@@ -46,6 +47,7 @@ export function ColorStudioDrawer() {
     setSkin,
     deleteSkin,
     updateSettings,
+    applyCoverImage,
     matchThemeToCover,
   } = useApp();
 
@@ -248,22 +250,85 @@ export function ColorStudioDrawer() {
                   </div>
                 )}
 
-                {/* Surface Style (Solid vs Subtle Frosted) */}
-                <div className="flex items-center justify-between rounded-xl bg-elevated/50 px-3 py-2">
-                  <span className="text-[11px] font-medium text-muted">Card Surface</span>
-                  <div className="flex rounded-lg bg-card/70 p-0.5">
-                    {(["solid", "frosted"] as const).map((st) => (
+                {/* Surface Style & Typography Mood */}
+                <div className="flex flex-col gap-2 rounded-xl bg-elevated/50 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-muted">Card Surface</span>
+                    <div className="flex rounded-lg bg-card/70 p-0.5">
+                      {(["solid", "frosted"] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => updateSettings({ surfaceStyle: st })}
+                          className={`rounded-md px-2.5 py-1 text-[10px] font-semibold capitalize transition ${
+                            (data.settings.surfaceStyle ?? "solid") === st
+                              ? "accent-btn"
+                              : "text-muted hover:text-ink"
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-muted">Font Mood</span>
+                    <div className="flex rounded-lg bg-card/70 p-0.5">
+                      {(
+                        [
+                          { id: "sans", label: "Clean" },
+                          { id: "serif", label: "Serif" },
+                          { id: "mono", label: "Mono" },
+                        ] as Array<{ id: FontMood; label: string }>
+                      ).map((fm) => (
+                        <button
+                          key={fm.id}
+                          type="button"
+                          onClick={() => updateSettings({ fontMood: fm.id })}
+                          className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${
+                            (data.settings.fontMood ?? "sans") === fm.id
+                              ? "accent-btn"
+                              : "text-muted hover:text-ink"
+                          }`}
+                        >
+                          {fm.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Built-in Curated Covers (0 KB bloat) */}
+                <div>
+                  <span className="mb-1.5 block text-[11px] font-medium text-muted">
+                    Curated Covers (1-click theme match)
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {COVER_PRESETS.map((preset) => (
                       <button
-                        key={st}
+                        key={preset.id}
                         type="button"
-                        onClick={() => updateSettings({ surfaceStyle: st })}
-                        className={`rounded-md px-2.5 py-1 text-[10px] font-semibold capitalize transition ${
-                          (data.settings.surfaceStyle ?? "solid") === st
-                            ? "accent-btn"
-                            : "text-muted hover:text-ink"
-                        }`}
+                        onClick={() => {
+                          applyCoverImage(preset.svgDataUrl, preset.palette);
+                          setSeedHex(preset.seed);
+                          setSeedMode(preset.mode);
+                          applyThemeColorsBatch(
+                            generatePaletteFromSeed(preset.seed, preset.mode, harmony),
+                            true
+                          );
+                        }}
+                        className="group relative h-11 overflow-hidden rounded-xl ring-1 ring-borderline/60 transition hover:scale-[1.03] hover:ring-accent"
+                        title={`${preset.name} (${preset.mode})`}
                       >
-                        {st}
+                        <img
+                          src={preset.svgDataUrl}
+                          alt={preset.name}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute inset-x-0 bottom-0 bg-black/35 px-1 py-0.5 text-center text-[8.5px] font-medium text-white backdrop-blur-sm">
+                          {preset.name.split(" ")[0]}
+                        </span>
                       </button>
                     ))}
                   </div>

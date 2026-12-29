@@ -430,8 +430,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isLightMode ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.09)"
     );
     root.dataset.surface = data.settings.surfaceStyle ?? "solid";
+    root.dataset.font = data.settings.fontMood ?? "sans";
+    root.dataset.mode = isLightMode ? "light" : "dark";
     root.style.colorScheme = isLightMode ? "light" : "dark";
-  }, [resolvedColors, isLightMode, data.settings.surfaceStyle]);
+  }, [resolvedColors, isLightMode, data.settings.surfaceStyle, data.settings.fontMood]);
 
   // Live clock tick (1s)
   useEffect(() => {
@@ -455,6 +457,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+        e.preventDefault();
+        setData((prev) => ({
+          ...prev,
+          settings: {
+            ...prev.settings,
+            sidebarCollapsed: !prev.settings.sidebarCollapsed,
+          },
+        }));
       } else if (e.key === "Escape") {
         if (commandPaletteOpen) setCommandPaletteOpen(false);
         else if (taskEditor.open) setTaskEditor({ open: false, task: null });

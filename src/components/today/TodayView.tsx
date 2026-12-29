@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { formatClockTime, formatReadableDate, fromDateKey } from "../../utils/date";
-import { getNextMoveSummary } from "../../utils/metrics";
+import { getDayConsistency } from "../../utils/metrics";
 import { compressCoverImage, extractPaletteFromImage } from "../../utils/imageColor";
+import { ProgressRing } from "../ui/ProgressRing";
 import { TodoSection } from "./TodoSection";
 import { PulseAndDump } from "./PulseAndDump";
 import { FocusHUD } from "./FocusHUD";
@@ -38,8 +39,8 @@ export function TodayView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busyCover, setBusyCover] = useState(false);
 
-  const summary = useMemo(
-    () => getNextMoveSummary(data, selectedDateKey),
+  const consistency = useMemo(
+    () => getDayConsistency(data, selectedDateKey),
     [data, selectedDateKey]
   );
 
@@ -49,7 +50,7 @@ export function TodayView() {
     month: "long",
     day: "numeric",
   });
-  const barColor = summary.locked ? resolvedColors.success : resolvedColors.accent;
+  const ringColor = consistency.locked ? resolvedColors.success : resolvedColors.accent;
   const isToday = selectedDateKey === todayKey;
   const coverImage = data.settings.coverImage ?? null;
   const coverPosY = data.settings.coverPositionY ?? 50;
@@ -143,48 +144,51 @@ export function TodayView() {
         </div>
       )}
 
-      {/* Calm Apple / Notion Editorial Hero */}
+      {/* Calm Apple Journal Editorial Hero (no rigid Next Move line) */}
       <header
-        className={`group flex flex-wrap items-end justify-between gap-4 pb-1 ${
+        className={`group flex flex-wrap items-center justify-between gap-4 pb-1 ${
           coverImage ? "-mt-10 relative z-10 px-1" : ""
         }`}
       >
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-[28px] font-bold leading-none tracking-[-0.03em] text-ink">
-              {weekday}
-            </h1>
-            <span className="text-[20px] font-medium leading-none tracking-[-0.02em] text-muted/85">
-              {monthDay}
-            </span>
-          </div>
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-3">
-            <p className="text-[13px] text-muted">
-              <span className="font-medium text-ink/90">{summary.headline}</span>
-              {summary.subline ? ` · ${summary.subline}` : ""}
-            </p>
-          </div>
-
-          <div className="mt-3 flex items-center gap-2.5">
-            <div className="h-[3px] w-48 overflow-hidden rounded-full bg-borderline/70">
-              <motion.div
-                initial={false}
-                animate={{ width: `${Math.min(100, summary.percent)}%` }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full rounded-full"
-                style={{ backgroundColor: barColor }}
-              />
-            </div>
+        <div className="flex min-w-0 items-center gap-4">
+          <ProgressRing
+            size={48}
+            strokeWidth={4.2}
+            percent={consistency.percent}
+            color={ringColor}
+            trackColor="rgb(var(--border-color) / 0.55)"
+          >
             <span
-              className="font-mono text-[11px] font-semibold tabular-nums"
-              style={{ color: barColor }}
+              className="font-mono text-[10px] font-bold tabular-nums"
+              style={{ color: ringColor }}
             >
-              {summary.percent}%
+              {consistency.percent}%
             </span>
-            <span className="font-mono text-[11px] text-muted/75">
-              · {formatClockTime(now)}
-            </span>
+          </ProgressRing>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h1 className="editorial-heading text-[30px] font-bold leading-none tracking-[-0.03em] text-ink">
+                {weekday}
+              </h1>
+              <span className="text-[19px] font-medium leading-none tracking-[-0.02em] text-muted/80">
+                {monthDay}
+              </span>
+            </div>
+            <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-muted/80">
+              <span className="tabular-nums">{formatClockTime(now)}</span>
+              {consistency.locked && (
+                <span
+                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  style={{
+                    backgroundColor: `${resolvedColors.success}1C`,
+                    color: resolvedColors.success,
+                  }}
+                >
+                  Locked
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

@@ -36,10 +36,21 @@ function LifeOSShell() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas text-ink transition-colors duration-300">
+    <div className="relative flex h-screen overflow-hidden bg-canvas text-ink transition-colors duration-300">
+      {/* Subtle Apple-style ambient radial light wash tinted by active accent */}
+      <div
+        className="pointer-events-none fixed inset-x-0 top-0 h-[360px] transition-all duration-500"
+        style={{
+          background:
+            "radial-gradient(65% 100% at 62% -10%, rgb(var(--accent) / 0.11), transparent 72%)",
+        }}
+      />
+      {/* Whisper-quiet tactile matte film grain */}
+      <div className="canvas-grain pointer-events-none fixed inset-0 z-[1]" />
+
       <Sidebar />
 
-      <main className="relative flex-1 overflow-y-auto px-6 py-7 lg:px-10 lg:py-8">
+      <main className="relative z-10 flex-1 overflow-y-auto px-6 py-7 lg:px-10 lg:py-8">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeView}

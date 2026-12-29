@@ -79,7 +79,7 @@ export function SettingsView() {
   const [confirmStarter, setConfirmStarter] = useState(false);
   const [newThemeName, setNewThemeName] = useState("");
   const [newThemeMode, setNewThemeMode] = useState<"light" | "dark">("light");
-  const [appVersion, setAppVersion] = useState("1.4.0");
+  const [appVersion, setAppVersion] = useState("1.5.0");
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [installingUpdate, setInstallingUpdate] = useState(false);
