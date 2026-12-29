@@ -29,7 +29,7 @@ import type {
   ViewId,
 } from "../types";
 import { MILESTONE_DEFINITIONS, createBlankCanvasData, createStarterData, uid } from "../defaults";
-import { getContrastText, hexToRgbTriplet } from "../utils/color";
+import { generatePaletteFromSeed, getContrastText, hexToRgbTriplet, type HarmonyMode } from "../utils/color";
 import { addDays, getTodayKey } from "../utils/date";
 import {
   playClick,
@@ -122,6 +122,9 @@ interface AppContextValue {
   saveNewSkin: (name: string, mode: "light" | "dark", colors: ThemeColors) => ThemeSkin;
   updateSkin: (id: string, patch: Partial<ThemeSkin>) => void;
   deleteSkin: (id: string) => void;
+  applyCoverImage: (dataUrl: string, swatches: string[]) => void;
+  clearCoverImage: () => void;
+  matchThemeToCover: (mode?: "light" | "dark", harmony?: HarmonyMode) => void;
 
   // Categories
   addCategory: (name: string, color: string) => Category;
@@ -158,6 +161,7 @@ interface AppContextValue {
   setEnergy: (energy: number | null, dateKey?: string) => void;
   addBrainDump: (text: string, dateKey?: string) => void;
   deleteBrainDump: (noteId: string, dateKey?: string) => void;
+  setDayReflection: (text: string, dateKey?: string) => void;
   markDayWrappedUp: (dateKey?: string) => void;
 
   // Focus Timer & Presets
@@ -172,6 +176,13 @@ interface AppContextValue {
   updateFocusPreset: (id: string, patch: Partial<FocusPreset>) => void;
   deleteFocusPreset: (id: string) => void;
   deleteFocusSession: (sessionId: string, dateKey: string) => void;
+  logManualFocusSession: (input: {
+    label: string;
+    durationMinutes: number;
+    linkedTrackerId?: string;
+    color?: string;
+    dateKey?: string;
+  }) => void;
   setAmbientSoundMode: (sound: AmbientSound) => void;
   setAmbientSoundVolume: (volume: number) => void;
 
@@ -414,8 +425,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       "--surface-ring",
       isLightMode ? "rgba(0, 0, 0, 0.045)" : "rgba(255, 255, 255, 0.055)"
     );
+    root.style.setProperty(
+      "--glass-specular",
+      isLightMode ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.09)"
+    );
+    root.dataset.surface = data.settings.surfaceStyle ?? "solid";
     root.style.colorScheme = isLightMode ? "light" : "dark";
-  }, [resolvedColors, isLightMode]);
+  }, [resolvedColors, isLightMode, data.settings.surfaceStyle]);
 
   // Live clock tick (1s)
   useEffect(() => {
@@ -425,9 +441,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Global keyboard shortcuts (Ctrl+K command palette, Escape closes top overlay)
+  // Global keyboard shortcuts (Ctrl+K, Escape, 1-5 views, N new task, Space in Focus Sanctuary)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
@@ -438,6 +462,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         else if (pullBacklogOpen) setPullBacklogOpen(false);
         else if (inspectorDateKey) setInspectorDateKey(null);
         else if (nightWrapUpOpen) setNightWrapUpOpen(false);
+        else if (colorStudioOpen) setColorStudioOpen(false);
+      } else if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (activeFocus?.inSanctuary && e.code === "Space") {
+          e.preventDefault();
+          setActiveFocus((prev) => (prev ? { ...prev, running: !prev.running } : prev));
+        } else if (!activeFocus?.inSanctuary && !urgeShieldOpen && !commandPaletteOpen) {
+          if (e.key === "1") setActiveView("today");
+          else if (e.key === "2") setActiveView("analytics");
+          else if (e.key === "3") setActiveView("backlog");
+          else if (e.key === "4") setActiveView("shop");
+          else if (e.key === "5") setActiveView("settings");
+          else if (e.key.toLowerCase() === "n") {
+            e.preventDefault();
+            setTaskEditor({ open: true, task: null });
+          }
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -449,6 +489,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     pullBacklogOpen,
     inspectorDateKey,
     nightWrapUpOpen,
+    colorStudioOpen,
+    activeFocus?.inSanctuary,
+    urgeShieldOpen,
   ]);
 
   // Automatic badge unlock checker
@@ -743,6 +786,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [pushToast]
   );
 
+  const applyCoverImage = useCallback(
+    (dataUrl: string, swatches: string[]) => {
+      setData((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          coverImage: dataUrl,
+          coverPositionY: 50,
+          coverPalette: swatches,
+        },
+      }));
+      playClick(data.settings.soundEnabled);
+      pushToast("Cover image updated — tap Match Theme to adapt colors.", "accent");
+    },
+    [data.settings.soundEnabled, pushToast]
+  );
+
+  const clearCoverImage = useCallback(() => {
+    setData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        coverImage: null,
+        coverPalette: [],
+        sanctuaryStyle:
+          prev.settings.sanctuaryStyle === "cover" ? "aurora" : prev.settings.sanctuaryStyle,
+      },
+    }));
+    pushToast("Cover image removed.", "info");
+  }, [pushToast]);
+
+  const matchThemeToCover = useCallback(
+    (mode?: "light" | "dark", harmony: HarmonyMode = "calm") => {
+      const seed = data.settings.coverPalette?.[0];
+      if (!seed) return;
+      const targetMode = mode ?? (isLightMode ? "light" : "dark");
+      const generated = generatePaletteFromSeed(seed, targetMode, harmony);
+      setData((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          customColors: generated,
+          heatmapBaseColor: generated.accent,
+        },
+      }));
+      playSuccessChime(data.settings.soundEnabled);
+      pushToast("Adapted theme palette to your cover image!", "accent");
+    },
+    [data.settings.coverPalette, data.settings.soundEnabled, isLightMode, pushToast]
+  );
+
   // Categories
   const addCategory = useCallback((name: string, color: string): Category => {
     const cat: Category = { id: uid("cat"), name: name.trim(), color: color.toUpperCase() };
@@ -1011,6 +1105,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [selectedDateKey]
   );
 
+  const setDayReflection = useCallback(
+    (text: string, dateKey?: string) => {
+      const targetKey = dateKey ?? selectedDateKey;
+      setData((prev) =>
+        mutateDayRecord(prev, targetKey, (rec) => ({
+          ...rec,
+          reflection: text.trim() || undefined,
+        }))
+      );
+    },
+    [selectedDateKey]
+  );
+
   const markDayWrappedUp = useCallback(
     (dateKey?: string) => {
       const targetKey = dateKey ?? selectedDateKey;
@@ -1132,6 +1239,63 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
     pushToast("Removed focus session log.", "info");
   }, [pushToast]);
+
+  const logManualFocusSession = useCallback(
+    (input: {
+      label: string;
+      durationMinutes: number;
+      linkedTrackerId?: string;
+      color?: string;
+      dateKey?: string;
+    }) => {
+      const mins = Math.max(1, Math.round(input.durationMinutes));
+      const targetKey = input.dateKey ?? selectedDateKey;
+      const linked = input.linkedTrackerId
+        ? data.trackers.find((t) => t.id === input.linkedTrackerId)
+        : undefined;
+      const color = input.color ?? linked?.color ?? resolvedColors.accent;
+      const xpEarned = Math.round((mins / 30) * 35);
+      const creditsEarned = Math.round((mins / 30) * 16);
+
+      const session: FocusSession = {
+        id: uid("foc"),
+        dateKey: targetKey,
+        label: input.label.trim() || linked?.name || "Offline Focus",
+        durationMinutes: mins,
+        mode: "open-flow",
+        linkedTrackerId: input.linkedTrackerId || undefined,
+        completedAt: new Date().toISOString(),
+        xpEarned,
+        creditsEarned,
+        color,
+      };
+
+      setData((prev) =>
+        mutateDayRecord(prev, targetKey, (rec) => {
+          const nextValues = { ...rec.trackerValues };
+          if (linked && !linked.isColdTurkey) {
+            const bump =
+              linked.unit === "min" || linked.unit === "mins"
+                ? mins
+                : Math.max(1, linked.step);
+            nextValues[linked.id] = (nextValues[linked.id] ?? 0) + bump;
+          }
+          return {
+            ...rec,
+            trackerValues: nextValues,
+            focusSessions: [...rec.focusSessions, session],
+          };
+        })
+      );
+
+      playSuccessChime(data.settings.soundEnabled);
+      if (data.settings.gameMode) {
+        spawnFloating(`+${xpEarned} XP  +${creditsEarned} CR`, color);
+      }
+      pushToast(`Logged ${mins}m offline focus: ${session.label}`, "success");
+    },
+    [data.settings.gameMode, data.settings.soundEnabled, data.trackers, pushToast, resolvedColors.accent, selectedDateKey, spawnFloating]
+  );
 
   // Projects (Backlog Vault)
   const addProject = useCallback(
@@ -1517,6 +1681,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     saveNewSkin,
     updateSkin,
     deleteSkin,
+    applyCoverImage,
+    clearCoverImage,
+    matchThemeToCover,
     addCategory,
     updateCategory,
     deleteCategory,
@@ -1534,6 +1701,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setEnergy,
     addBrainDump,
     deleteBrainDump,
+    setDayReflection,
     markDayWrappedUp,
     activeFocus,
     startPresetFocus,
@@ -1546,6 +1714,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateFocusPreset,
     deleteFocusPreset,
     deleteFocusSession,
+    logManualFocusSession,
     setAmbientSoundMode,
     setAmbientSoundVolume,
     addProject,

@@ -32,8 +32,17 @@ export function FocusHUD() {
     addFocusPreset,
     updateFocusPreset,
     deleteFocusPreset,
+    logManualFocusSession,
+    selectedDateKey,
     resolvedColors,
   } = useApp();
+
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualLabel, setManualLabel] = useState("");
+  const [manualMins, setManualMins] = useState(45);
+  const [manualTracker, setManualTracker] = useState("");
+  const [manualColor, setManualColor] = useState(resolvedColors.accent);
+  const [manualDate, setManualDate] = useState(selectedDateKey);
 
   const [presetDrawerOpen, setPresetDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -84,6 +93,18 @@ export function FocusHUD() {
     setEditingId(null);
   };
 
+  const handleManualSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    logManualFocusSession({
+      label: manualLabel,
+      durationMinutes: manualMins,
+      linkedTrackerId: manualTracker || undefined,
+      color: manualColor,
+      dateKey: manualDate,
+    });
+    setManualOpen(false);
+  };
+
   const remainingSeconds =
     activeFocus?.mode === "countdown"
       ? Math.max(0, activeFocus.durationSeconds - activeFocus.elapsedSeconds)
@@ -102,12 +123,27 @@ export function FocusHUD() {
             <button
               type="button"
               onClick={() => {
+                setManualLabel("");
+                setManualMins(45);
+                setManualTracker("");
+                setManualColor(resolvedColors.accent);
+                setManualDate(selectedDateKey);
+                setManualOpen(true);
+              }}
+              className="rounded-full bg-elevated/70 px-3 py-1 text-[11px] font-medium text-ink/85 transition hover:bg-elevated"
+              title="Log an offline study or focus block"
+            >
+              + Log
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setEditingId(null);
                 setPresetDrawerOpen(true);
               }}
               className="rounded-full bg-elevated/70 px-3 py-1 text-[11px] font-medium text-muted transition hover:bg-elevated hover:text-ink"
             >
-              Edit Presets
+              Presets
             </button>
             <button
               type="button"
@@ -242,6 +278,88 @@ export function FocusHUD() {
           </div>
         )}
       </section>
+
+      <Drawer
+        open={manualOpen}
+        onClose={() => setManualOpen(false)}
+        title="Log Offline Focus Session"
+        subtitle="Credit study blocks you completed away from the screen (notebook, library, Cold Turkey)."
+      >
+        <form onSubmit={handleManualSubmit} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-muted">Session Label</span>
+            <input
+              value={manualLabel}
+              onChange={(e) => setManualLabel(e.target.value)}
+              placeholder="e.g. Offline Math Drills"
+              autoFocus
+              className="rounded-xl bg-elevated/70 px-3 py-2 text-sm text-ink outline-none ring-1 ring-borderline/60 focus:ring-accent"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted">Duration (minutes)</span>
+              <input
+                type="number"
+                min={1}
+                max={720}
+                value={manualMins}
+                onChange={(e) => setManualMins(Number(e.target.value))}
+                className="rounded-xl bg-elevated/70 px-3 py-2 font-mono text-sm text-ink outline-none ring-1 ring-borderline/60"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted">Date</span>
+              <input
+                type="date"
+                value={manualDate}
+                onChange={(e) => setManualDate(e.target.value)}
+                className="rounded-xl bg-elevated/70 px-3 py-2 font-mono text-xs text-ink outline-none ring-1 ring-borderline/60"
+              />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-muted">Auto-bump Tracker (optional)</span>
+            <select
+              value={manualTracker}
+              onChange={(e) => {
+                setManualTracker(e.target.value);
+                const t = nonCtTrackers.find((x) => x.id === e.target.value);
+                if (t) setManualColor(t.color);
+              }}
+              className="rounded-xl bg-elevated/70 px-3 py-2 text-xs text-ink outline-none ring-1 ring-borderline/60"
+            >
+              <option value="">None</option>
+              {nonCtTrackers.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.unit})
+                </option>
+              ))}
+            </select>
+          </label>
+          <ColorPicker value={manualColor} onChange={setManualColor} label="Accent Color" />
+          <div className="flex flex-wrap gap-1.5">
+            {[15, 25, 30, 45, 60, 90, 120].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setManualMins(m)}
+                className={`rounded-full px-2.5 py-1 font-mono text-[11px] transition ${
+                  manualMins === m ? "accent-btn font-semibold" : "bg-elevated/65 text-muted hover:text-ink"
+                }`}
+              >
+                {m}m
+              </button>
+            ))}
+          </div>
+          <button
+            type="submit"
+            className="accent-btn mt-1 rounded-xl py-2.5 text-xs font-semibold hover:brightness-105"
+          >
+            Log {manualMins}m Focus Block
+          </button>
+        </form>
+      </Drawer>
 
       <Drawer
         open={presetDrawerOpen}

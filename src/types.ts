@@ -110,6 +110,7 @@ export interface DayRecord {
   brainDump: BrainDumpNote[];
   focusSessions: FocusSession[];
   wrappedUp?: boolean;
+  reflection?: string;
 }
 
 export interface ProjectStep {
@@ -159,8 +160,9 @@ export interface RankThreshold {
   color: string;
 }
 
-export type SanctuaryStyle = "aurora" | "starfield" | "breathing";
+export type SanctuaryStyle = "aurora" | "starfield" | "breathing" | "cover";
 export type AmbientSound = "none" | "brown" | "rain";
+export type SurfaceStyle = "solid" | "frosted";
 
 export interface AppSettings {
   activeSkinId: string;
@@ -179,6 +181,10 @@ export interface AppSettings {
   coldTurkeyBonusCr: number;
   userName: string;
   rankThresholds: RankThreshold[];
+  coverImage?: string | null;
+  coverPositionY?: number;
+  coverPalette?: string[];
+  surfaceStyle?: SurfaceStyle;
 }
 
 export type MilestoneRarity = "common" | "rare" | "epic" | "mythic";

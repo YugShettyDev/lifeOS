@@ -17,7 +17,7 @@ import type { AmbientSound, SanctuaryStyle } from "../../types";
 import { formatSeconds } from "../../utils/date";
 import { getContrastText, mixHex, rgba } from "../../utils/color";
 
-const STYLES: Array<{ id: SanctuaryStyle; label: string }> = [
+const BASE_STYLES: Array<{ id: SanctuaryStyle; label: string }> = [
   { id: "aurora", label: "Aurora" },
   { id: "starfield", label: "Starfield" },
   { id: "breathing", label: "Breath" },
@@ -84,7 +84,14 @@ export function FocusSanctuary() {
     ? data.trackers.find((t) => t.id === activeFocus.linkedTrackerId)
     : null;
   const themeColor = linkedTracker?.color ?? activeFocus.color;
-  const styleMode = data.settings.sanctuaryStyle;
+  const coverImage = data.settings.coverImage ?? null;
+  const styles: Array<{ id: SanctuaryStyle; label: string }> = coverImage
+    ? [...BASE_STYLES, { id: "cover", label: "Cover" }]
+    : BASE_STYLES;
+  const styleMode =
+    data.settings.sanctuaryStyle === "cover" && !coverImage
+      ? "aurora"
+      : data.settings.sanctuaryStyle;
 
   // Dynamically derive sanctuary surface from active theme so it NEVER ignores your colors
   const bgSurface = isLightMode
@@ -109,6 +116,22 @@ export function FocusSanctuary() {
         className="fixed inset-0 z-[70] flex flex-col justify-between overflow-hidden"
         style={{ backgroundColor: bgSurface, color: fgColor }}
       >
+        {styleMode === "cover" && coverImage && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <img
+              src={coverImage}
+              alt=""
+              className="h-full w-full scale-110 object-cover opacity-50 blur-3xl saturate-150"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `radial-gradient(circle at 50% 45%, ${rgba(bgSurface, 0.35)}, ${rgba(bgSurface, 0.85)} 80%)`,
+              }}
+            />
+          </div>
+        )}
+
         {styleMode === "aurora" && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div
@@ -185,7 +208,7 @@ export function FocusSanctuary() {
               className="flex items-center rounded-full p-1 backdrop-blur-xl"
               style={{ backgroundColor: pillBg, boxShadow: `0 0 0 1px ${pillRing} inset` }}
             >
-              {STYLES.map((st) => (
+              {styles.map((st) => (
                 <button
                   key={st.id}
                   type="button"

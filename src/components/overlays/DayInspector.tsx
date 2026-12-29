@@ -125,6 +125,16 @@ export function DayInspector() {
             </div>
           </div>
 
+          {/* Daily Reflection / Win */}
+          {record.reflection && (
+            <div className="rounded-2xl bg-accent/10 px-4 py-3 ring-1 ring-accent/25">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                Daily Reflection
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-ink">“{record.reflection}”</p>
+            </div>
+          )}
+
           {/* Trackers */}
           <div>
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">

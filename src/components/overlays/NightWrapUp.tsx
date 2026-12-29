@@ -28,6 +28,7 @@ export function NightWrapUp() {
     setNightWrapUpOpen,
     setTrackerValue,
     setColdTurkeyStatus,
+    setDayReflection,
     markDayWrappedUp,
     pushToast,
     resolvedColors,
@@ -35,6 +36,7 @@ export function NightWrapUp() {
 
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [screenInput, setScreenInput] = useState(60);
+  const [reflectionInput, setReflectionInput] = useState("");
 
   const screenTracker = useMemo(
     () =>
@@ -60,8 +62,9 @@ export function NightWrapUp() {
       if (screenTracker) {
         setScreenInput(record.trackerValues[screenTracker.id] ?? 0);
       }
+      setReflectionInput(record.reflection ?? "");
     }
-  }, [nightWrapUpOpen, screenTracker, record.trackerValues]);
+  }, [nightWrapUpOpen, screenTracker, record.trackerValues, record.reflection]);
 
   const consistency = useMemo(
     () => getDayConsistency(data, selectedDateKey),
@@ -83,6 +86,7 @@ export function NightWrapUp() {
   };
 
   const handleFinish = () => {
+    setDayReflection(reflectionInput, selectedDateKey);
     markDayWrappedUp(selectedDateKey);
     setNightWrapUpOpen(false);
     pushToast(
@@ -352,7 +356,19 @@ export function NightWrapUp() {
                     </div>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-between">
+                  <label className="mt-4 block">
+                    <span className="mb-1.5 block text-[11px] font-medium text-muted">
+                      1-Line Win or Reflection (optional)
+                    </span>
+                    <input
+                      value={reflectionInput}
+                      onChange={(e) => setReflectionInput(e.target.value)}
+                      placeholder="What went well today, or what matters tomorrow?"
+                      className="w-full rounded-xl bg-elevated/65 px-3.5 py-2.5 text-xs text-ink placeholder:text-muted/65 outline-none ring-1 ring-borderline/50 focus:ring-accent"
+                    />
+                  </label>
+
+                  <div className="mt-5 flex items-center justify-between">
                     <button
                       type="button"
                       onClick={() => setStep(1)}

@@ -17,6 +17,7 @@
   --danger: 208 68 68;
   --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 10px 30px -18px rgba(0, 0, 0, 0.09);
   --surface-ring: rgba(0, 0, 0, 0.045);
+  --glass-specular: rgba(255, 255, 255, 0.55);
   color-scheme: light;
 }
 
@@ -43,7 +44,6 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Native checkbox accent dynamically follows live theme */
 input[type="checkbox"] {
   accent-color: rgb(var(--accent));
 }
@@ -53,7 +53,6 @@ input[type="checkbox"] {
   color: rgb(var(--text-primary));
 }
 
-/* Whisper-quiet macOS-style scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -72,12 +71,20 @@ input[type="checkbox"] {
   background: rgb(var(--text-muted) / 0.42);
 }
 
-/* Sculpted Apple/Notion tonal surfaces (zero heavy boxy borders) */
+/* Sculpted Apple/Notion tonal surfaces */
 .surface-card {
   background-color: rgb(var(--bg-card));
   box-shadow: var(--surface-shadow);
   border: 1px solid var(--surface-ring);
   transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* Optional subtle frosted Apple Liquid-Glass mode for cards */
+html[data-surface="frosted"] .surface-card {
+  background-color: rgb(var(--bg-card) / 0.72);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  box-shadow: inset 0 1px 0 var(--glass-specular), var(--surface-shadow);
 }
 
 .surface-elevated {
@@ -90,10 +97,20 @@ input[type="checkbox"] {
   background-color: rgb(var(--bg-elevated) / 0.65);
 }
 
+/* Selective Apple frosted vibrancy for floating chrome, overlays & cover pills */
 .glass-panel {
-  background: rgb(var(--bg-card) / 0.82);
-  backdrop-filter: blur(26px) saturate(160%);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  background: rgb(var(--bg-card) / 0.8);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 24px 60px -20px rgba(0, 0, 0, 0.28);
+}
+
+.glass-pill {
+  background: rgb(var(--bg-card) / 0.72);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 4px 18px -6px rgba(0, 0, 0, 0.16);
+  border: 1px solid var(--surface-ring);
 }
 
 /* Focus Sanctuary animations */

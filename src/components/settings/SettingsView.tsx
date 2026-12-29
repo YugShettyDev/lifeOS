@@ -62,6 +62,8 @@ export function SettingsView() {
     saveNewSkin,
     deleteSkin,
     setColorStudioOpen,
+    matchThemeToCover,
+    clearCoverImage,
     updateSettings,
     setCategoryModalOpen,
     updateTracker,
@@ -77,7 +79,7 @@ export function SettingsView() {
   const [confirmStarter, setConfirmStarter] = useState(false);
   const [newThemeName, setNewThemeName] = useState("");
   const [newThemeMode, setNewThemeMode] = useState<"light" | "dark">("light");
-  const [appVersion, setAppVersion] = useState("1.3.0");
+  const [appVersion, setAppVersion] = useState("1.4.0");
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [installingUpdate, setInstallingUpdate] = useState(false);
@@ -336,6 +338,62 @@ export function SettingsView() {
             <Clock className="h-4 w-4 text-accent" />
             <h2 className="text-sm font-bold text-ink">Day Rollover & System Logic</h2>
           </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-borderline/80 bg-elevated/35 px-4 py-3">
+            <div>
+              <div className="text-xs font-semibold text-ink">Card Surface Style</div>
+              <div className="text-[11px] text-muted">
+                Solid matte (razor sharp) or subtle frosted vibrancy over cover colors.
+              </div>
+            </div>
+            <div className="flex rounded-xl bg-card p-1 ring-1 ring-borderline/50">
+              {(["solid", "frosted"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => updateSettings({ surfaceStyle: st })}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold capitalize transition ${
+                    (data.settings.surfaceStyle ?? "solid") === st
+                      ? "accent-btn"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(data.settings.coverPalette?.length ?? 0) > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borderline/80 bg-elevated/35 px-4 py-3">
+              <div className="flex items-center gap-1.5">
+                {data.settings.coverPalette!.map((hex) => (
+                  <span
+                    key={hex}
+                    className="h-5 w-5 rounded-md ring-1 ring-black/15"
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => matchThemeToCover()}
+                  className="accent-btn rounded-lg px-3 py-1 text-xs font-semibold"
+                >
+                  Match Cover
+                </button>
+                <button
+                  type="button"
+                  onClick={clearCoverImage}
+                  className="rounded-lg bg-card px-2.5 py-1 text-xs text-danger ring-1 ring-borderline/60"
+                >
+                  Remove Cover
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center justify-between rounded-xl border border-borderline/80 bg-elevated/35 px-4 py-3">
             <div>

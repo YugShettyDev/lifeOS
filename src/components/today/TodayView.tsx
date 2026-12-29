@@ -1,9 +1,17 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Moon } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Moon,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { formatClockTime, formatReadableDate, fromDateKey } from "../../utils/date";
 import { getNextMoveSummary } from "../../utils/metrics";
+import { compressCoverImage, extractPaletteFromImage } from "../../utils/imageColor";
 import { TodoSection } from "./TodoSection";
 import { PulseAndDump } from "./PulseAndDump";
 import { FocusHUD } from "./FocusHUD";
@@ -20,7 +28,15 @@ export function TodayView() {
     goToToday,
     setNightWrapUpOpen,
     resolvedColors,
+    applyCoverImage,
+    clearCoverImage,
+    matchThemeToCover,
+    updateSettings,
+    pushToast,
   } = useApp();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [busyCover, setBusyCover] = useState(false);
 
   const summary = useMemo(
     () => getNextMoveSummary(data, selectedDateKey),
@@ -35,17 +51,110 @@ export function TodayView() {
   });
   const barColor = summary.locked ? resolvedColors.success : resolvedColors.accent;
   const isToday = selectedDateKey === todayKey;
+  const coverImage = data.settings.coverImage ?? null;
+  const coverPosY = data.settings.coverPositionY ?? 50;
+
+  const handlePickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusyCover(true);
+    try {
+      const compressed = await compressCoverImage(file);
+      const { swatches, bestSeed } = await extractPaletteFromImage(compressed, 6);
+      const ordered = [bestSeed, ...swatches.filter((s) => s !== bestSeed)].slice(0, 6);
+      applyCoverImage(compressed, ordered);
+    } catch (err) {
+      pushToast(`Could not load cover image: ${String(err)}`, "danger");
+    } finally {
+      setBusyCover(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handlePickCover}
+        className="hidden"
+      />
+
+      {/* Optional Slim Notion-Style Cover Banner + Adaptive Controls */}
+      {coverImage && (
+        <div className="group relative h-40 w-full overflow-hidden rounded-[24px] shadow-sm sm:h-48">
+          <img
+            src={coverImage}
+            alt="Today cover"
+            className="h-full w-full object-cover transition-all duration-300"
+            style={{ objectPosition: `center ${coverPosY}%` }}
+          />
+          {/* Smooth ambient fade into active canvas */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `linear-gradient(to bottom, rgba(0,0,0,0.08) 0%, transparent 45%, rgb(var(--bg-canvas) / 0.92) 100%)`,
+            }}
+          />
+
+          {/* Floating frosted glass cover controls on hover */}
+          <div className="absolute right-3 top-3 flex flex-wrap items-center gap-1.5 opacity-0 transition duration-200 group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => matchThemeToCover()}
+              className="glass-pill flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-ink transition hover:scale-[1.02]"
+              title="Extract dominant color and adapt the entire theme"
+            >
+              <Sparkles className="h-3 w-3 text-accent" />
+              <span>Match Theme</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busyCover}
+              className="glass-pill flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-ink transition hover:scale-[1.02]"
+            >
+              <ImagePlus className="h-3 w-3" />
+              <span>{busyCover ? "Loading…" : "Change"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={clearCoverImage}
+              className="glass-pill flex h-7 w-7 items-center justify-center rounded-full text-danger transition hover:scale-105"
+              title="Remove cover image"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Subtle vertical reposition slider on bottom-right hover */}
+          <div className="glass-pill absolute bottom-3 right-3 flex items-center gap-2 rounded-full px-3 py-1 opacity-0 transition duration-200 group-hover:opacity-100">
+            <span className="font-mono text-[9px] uppercase text-muted">Crop</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={coverPosY}
+              onChange={(e) => updateSettings({ coverPositionY: Number(e.target.value) })}
+              className="w-16"
+            />
+          </div>
+        </div>
+      )}
+
       {/* Calm Apple / Notion Editorial Hero */}
-      <header className="flex flex-wrap items-end justify-between gap-4 pb-1">
+      <header
+        className={`group flex flex-wrap items-end justify-between gap-4 pb-1 ${
+          coverImage ? "-mt-10 relative z-10 px-1" : ""
+        }`}
+      >
         <div className="min-w-0">
           <div className="flex items-baseline gap-3">
             <h1 className="text-[28px] font-bold leading-none tracking-[-0.03em] text-ink">
               {weekday}
             </h1>
-            <span className="text-[20px] font-medium leading-none tracking-[-0.02em] text-muted/80">
+            <span className="text-[20px] font-medium leading-none tracking-[-0.02em] text-muted/85">
               {monthDay}
             </span>
           </div>
@@ -57,7 +166,6 @@ export function TodayView() {
             </p>
           </div>
 
-          {/* Whisper-thin animated progress hairline */}
           <div className="mt-3 flex items-center gap-2.5">
             <div className="h-[3px] w-48 overflow-hidden rounded-full bg-borderline/70">
               <motion.div
@@ -74,19 +182,32 @@ export function TodayView() {
             >
               {summary.percent}%
             </span>
-            <span className="font-mono text-[11px] text-muted/70">
+            <span className="font-mono text-[11px] text-muted/75">
               · {formatClockTime(now)}
             </span>
           </div>
         </div>
 
-        {/* Calm Date Switcher + Night Wrap-up Pill */}
+        {/* Frosted Floating Pills */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-full bg-card px-1 py-1 shadow-sm ring-1 ring-borderline/50">
+          {!coverImage && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busyCover}
+              className="flex items-center gap-1.5 rounded-full bg-elevated/60 px-3 py-2 text-xs font-medium text-muted opacity-70 transition hover:bg-elevated hover:text-ink hover:opacity-100"
+              title="Add optional header cover & adapt theme colors"
+            >
+              <ImagePlus className="h-3.5 w-3.5" />
+              <span>{busyCover ? "Loading…" : "Cover"}</span>
+            </button>
+          )}
+
+          <div className="glass-pill flex items-center rounded-full px-1 py-1">
             <button
               type="button"
               onClick={() => stepSelectedDate(-1)}
-              className="rounded-full p-1.5 text-muted transition hover:bg-elevated hover:text-ink"
+              className="rounded-full p-1.5 text-muted transition hover:bg-elevated/80 hover:text-ink"
               title="Previous day"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -95,7 +216,7 @@ export function TodayView() {
               type="button"
               onClick={goToToday}
               className={`min-w-[68px] rounded-full px-2.5 py-1 text-center text-xs font-semibold transition ${
-                isToday ? "text-accent" : "text-ink hover:bg-elevated"
+                isToday ? "text-accent" : "text-ink hover:bg-elevated/80"
               }`}
             >
               {formatReadableDate(selectedDateKey, todayKey)}
@@ -103,7 +224,7 @@ export function TodayView() {
             <button
               type="button"
               onClick={() => stepSelectedDate(1)}
-              className="rounded-full p-1.5 text-muted transition hover:bg-elevated hover:text-ink"
+              className="rounded-full p-1.5 text-muted transition hover:bg-elevated/80 hover:text-ink"
               title="Next day"
             >
               <ChevronRight className="h-3.5 w-3.5" />
@@ -113,7 +234,7 @@ export function TodayView() {
           <button
             type="button"
             onClick={() => setNightWrapUpOpen(true)}
-            className="flex items-center gap-1.5 rounded-full bg-card px-3.5 py-2 text-xs font-medium text-ink shadow-sm ring-1 ring-borderline/50 transition hover:ring-accent/45"
+            className="glass-pill flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-ink transition hover:scale-[1.02]"
           >
             <Moon className="h-3.5 w-3.5 text-accent" />
             <span>Wrap-up</span>

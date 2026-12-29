@@ -46,6 +46,7 @@ export function ColorStudioDrawer() {
     setSkin,
     deleteSkin,
     updateSettings,
+    matchThemeToCover,
   } = useApp();
 
   const [tab, setTab] = useState<StudioTab>("generate");
@@ -214,6 +215,55 @@ export function ColorStudioDrawer() {
                         }`}
                       >
                         {hm.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Extracted Cover Swatches (when cover image is active) */}
+                {(data.settings.coverPalette?.length ?? 0) > 0 && (
+                  <div className="rounded-2xl bg-elevated/50 p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-muted">From Your Cover</span>
+                      <button
+                        type="button"
+                        onClick={() => matchThemeToCover(seedMode, harmony)}
+                        className="text-[11px] font-semibold text-accent hover:underline"
+                      >
+                        Match Cover
+                      </button>
+                    </div>
+                    <div className="flex gap-1.5">
+                      {data.settings.coverPalette!.map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => handleSeedChange(hex)}
+                          title={`Use ${hex} as seed`}
+                          className="h-6 flex-1 rounded-lg ring-1 ring-black/10 transition hover:scale-105"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Surface Style (Solid vs Subtle Frosted) */}
+                <div className="flex items-center justify-between rounded-xl bg-elevated/50 px-3 py-2">
+                  <span className="text-[11px] font-medium text-muted">Card Surface</span>
+                  <div className="flex rounded-lg bg-card/70 p-0.5">
+                    {(["solid", "frosted"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => updateSettings({ surfaceStyle: st })}
+                        className={`rounded-md px-2.5 py-1 text-[10px] font-semibold capitalize transition ${
+                          (data.settings.surfaceStyle ?? "solid") === st
+                            ? "accent-btn"
+                            : "text-muted hover:text-ink"
+                        }`}
+                      >
+                        {st}
                       </button>
                     ))}
                   </div>
