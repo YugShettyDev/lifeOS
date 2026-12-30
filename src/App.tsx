@@ -18,9 +18,15 @@ import { DayInspector } from "./components/overlays/DayInspector";
 import { ColorStudioDrawer } from "./components/overlays/ColorStudioDrawer";
 import { FloatingRewards } from "./components/ui/FloatingRewards";
 import { UpdateBanner } from "./components/layout/UpdateBanner";
+import { FloatingFocusWidget } from "./components/today/FloatingFocusWidget";
+import { isTauriEnvironment } from "./utils/storage";
 
 function LifeOSShell() {
-  const { activeView, hydrated } = useApp();
+  const { activeView, hydrated, isFloatingWidget } = useApp();
+
+  if (isFloatingWidget && isTauriEnvironment()) {
+    return <FloatingFocusWidget />;
+  }
 
   if (!hydrated) {
     return (
@@ -81,6 +87,7 @@ function LifeOSShell() {
       <DayInspector />
       <FloatingRewards />
       <UpdateBanner />
+      <FloatingFocusWidget />
     </div>
   );
 }

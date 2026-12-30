@@ -5,6 +5,7 @@ import {
   Maximize2,
   Pause,
   Pencil,
+  PictureInPicture2,
   Play,
   Plus,
   Square,
@@ -27,6 +28,7 @@ export function FocusHUD() {
     startOpenFlow,
     toggleFocusRunning,
     setFocusInSanctuary,
+    enterFloatingWidget,
     cancelFocus,
     completeFocusNow,
     addFocusPreset,
@@ -188,6 +190,15 @@ export function FocusHUD() {
                 ) : (
                   <Play className="h-3.5 w-3.5" />
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={enterFloatingWidget}
+                className="flex h-9 items-center gap-1.5 rounded-full bg-card px-3 text-xs font-medium text-ink shadow-sm transition hover:scale-105"
+                title="Minimize as Always-On-Top Floating Widget"
+              >
+                <PictureInPicture2 className="h-3.5 w-3.5" style={{ color: activeFocus.color }} />
+                <span>Float</span>
               </button>
               <button
                 type="button"

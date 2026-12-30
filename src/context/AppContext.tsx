@@ -30,7 +30,12 @@ import type {
 } from "../types";
 import { MILESTONE_DEFINITIONS, createBlankCanvasData, createStarterData, uid } from "../defaults";
 import { generatePaletteFromSeed, getContrastText, hexToRgbTriplet, type HarmonyMode } from "../utils/color";
-import { addDays, getTodayKey } from "../utils/date";
+import { addDays, formatSeconds, getTodayKey } from "../utils/date";
+import {
+  enterNativeFloatingWidget,
+  exitNativeFloatingWidget,
+  setNativeWindowTitle,
+} from "../utils/floatingWindow";
 import {
   playClick,
   playFocusCompleteChime,
@@ -166,6 +171,9 @@ interface AppContextValue {
 
   // Focus Timer & Presets
   activeFocus: ActiveFocusState | null;
+  isFloatingWidget: boolean;
+  enterFloatingWidget: () => void;
+  exitFloatingWidget: () => void;
   startPresetFocus: (preset: FocusPreset) => void;
   startOpenFlow: (label?: string, linkedTrackerId?: string, color?: string) => void;
   toggleFocusRunning: () => void;
@@ -306,6 +314,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [floatingRewards, setFloatingRewards] = useState<FloatingReward[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [activeFocus, setActiveFocus] = useState<ActiveFocusState | null>(null);
+  const [isFloatingWidget, setIsFloatingWidget] = useState(false);
 
   const saveTimerRef = useRef<number | null>(null);
   const skipNextSaveRef = useRef(true);
@@ -602,6 +611,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (!focusCompletedRef.current) {
             focusCompletedRef.current = true;
             window.setTimeout(() => {
+              setIsFloatingWidget(false);
+              exitNativeFloatingWidget();
               commitFocusSession({ ...prev, elapsedSeconds: prev.durationSeconds, running: false });
               setActiveFocus(null);
             }, 0);
@@ -613,6 +624,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, 1000);
     return () => window.clearInterval(id);
   }, [activeFocus?.running, commitFocusSession]);
+
+  // Keep Windows title bar & taskbar live with active focus timer
+  useEffect(() => {
+    if (!activeFocus) {
+      setNativeWindowTitle("LifeOS");
+      return;
+    }
+    const secs =
+      activeFocus.mode === "countdown"
+        ? Math.max(0, activeFocus.durationSeconds - activeFocus.elapsedSeconds)
+        : activeFocus.elapsedSeconds;
+    const prefix = activeFocus.running ? "" : "⏸ ";
+    setNativeWindowTitle(`${prefix}${formatSeconds(secs)} · ${activeFocus.label} — LifeOS`);
+  }, [activeFocus?.elapsedSeconds, activeFocus?.durationSeconds, activeFocus?.label, activeFocus?.mode, activeFocus?.running, !!activeFocus]);
 
   // Ambient sound sync with sanctuary state
   useEffect(() => {
@@ -1191,7 +1216,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setActiveFocus((prev) => (prev ? { ...prev, running: !prev.running } : prev));
   }, [data.settings.soundEnabled]);
 
+  const exitFloatingWidget = useCallback(() => {
+    setIsFloatingWidget(false);
+    exitNativeFloatingWidget();
+  }, []);
+
+  const enterFloatingWidget = useCallback(() => {
+    setActiveFocus((prev) => (prev ? { ...prev, inSanctuary: false } : prev));
+    setIsFloatingWidget(true);
+    enterNativeFloatingWidget();
+  }, []);
+
   const setFocusInSanctuary = useCallback((inSanctuary: boolean) => {
+    if (inSanctuary) {
+      setIsFloatingWidget(false);
+      exitNativeFloatingWidget();
+    }
     setActiveFocus((prev) => (prev ? { ...prev, inSanctuary } : prev));
   }, []);
 
@@ -1199,6 +1239,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     stopAmbientNoise();
     playClick(data.settings.soundEnabled);
     focusCompletedRef.current = false;
+    setIsFloatingWidget(false);
+    exitNativeFloatingWidget();
     setActiveFocus(null);
   }, [data.settings.soundEnabled]);
 
@@ -1206,6 +1248,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!activeFocus) return;
     if (focusCompletedRef.current) return;
     focusCompletedRef.current = true;
+    setIsFloatingWidget(false);
+    exitNativeFloatingWidget();
     commitFocusSession({
       ...activeFocus,
       elapsedSeconds:
@@ -1715,6 +1759,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDayReflection,
     markDayWrappedUp,
     activeFocus,
+    isFloatingWidget,
+    enterFloatingWidget,
+    exitFloatingWidget,
     startPresetFocus,
     startOpenFlow,
     toggleFocusRunning,

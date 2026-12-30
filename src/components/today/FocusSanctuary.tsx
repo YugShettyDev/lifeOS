@@ -5,6 +5,7 @@ import {
   CloudRain,
   Minimize2,
   Pause,
+  PictureInPicture2,
   Play,
   Sparkles,
   Volume2,
@@ -35,6 +36,7 @@ export function FocusSanctuary() {
     activeFocus,
     toggleFocusRunning,
     setFocusInSanctuary,
+    enterFloatingWidget,
     cancelFocus,
     completeFocusNow,
     updateSettings,
@@ -224,6 +226,21 @@ export function FocusSanctuary() {
                 </button>
               ))}
             </div>
+
+            <button
+              type="button"
+              onClick={enterFloatingWidget}
+              className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium backdrop-blur-xl transition hover:scale-[1.02]"
+              style={{
+                backgroundColor: pillBg,
+                color: fgColor,
+                boxShadow: `0 0 0 1px ${pillRing} inset`,
+              }}
+              title="Minimize as Always-On-Top Floating Widget"
+            >
+              <PictureInPicture2 className="h-3.5 w-3.5" style={{ color: themeColor }} />
+              <span>Float</span>
+            </button>
 
             <button
               type="button"
